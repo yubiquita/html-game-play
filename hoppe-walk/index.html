@@ -217,6 +217,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     //   landPad … 跳んだ先の当たりを、相手の r + pad よりさらに広げる量 / hamR … 飛んできた物が当たる、ハムスターの丸の半径 / hamLen … ハムスターへ飛ぶ物が届く長さ / hamSpread … 遠いほど当たりを広げる割合（ずれ ÷ 距離）/
     //   passX・footX … 身なり・足元で出会う所（hamX から前へのドット。真ん中まで来ると体に隠れるので、少し前で起こす）
     meet: { foot: 6, blowLen: 60, landPad: 4, hamR: 14, hamLen: 120, hamSpread: 0.25, passX: 34, footX: 26 },
+    // 組み合わせの見本（demo.js）: 歩いた距離 every ごとに、見本にできる並びがあれば確率 p で。組み合わせが起きてから gap 歩くまでは出さない
+    //   reach … はらう・跳ぶの A が、ハムスターの前のこの中 / ms … 見本の長さ / fire … 物が動く時刻（秒。toss は着く時刻）
+    demo: { every: 30, p: 0.5, gap: 260, reach: 56, ms: { toss: 1500, blow: 1300, call: 1100 }, fire: { toss: 0.95, blow: 0.55, call: 0.45 } },
     // ちいさな景色（little.js。種類ごとの長さと動きは lands.js の LITTLE）: 歩いた距離 every ごとに確率 p で抽選。前のが去ってから gap 歩くまでは出さない
     //   cueGain … 出たときの小さな音の大きさ / lock … 触ったあと、次に反応するまで（秒）
     little: { every: 40, p: 0.6, gap: 40, cueGain: 0.3, lock: 0.6 },
@@ -798,11 +801,12 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   const addCredit = (s, n, cfg) => { s.credit = Math.min(cfg.walk.max, s.credit + n); };
-  const BUSY = ['dig', 'eat', 'roll', 'poke', 'beg', 'sleep', 'wake', 'wear', 'bed', 'sneeze', 'bounce', 'hug', 'banzai', 'nose'];
+  const BUSY = ['dig', 'eat', 'roll', 'poke', 'beg', 'sleep', 'wake', 'wear', 'bed', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo'];
   const PL = () => Game.pal; // りすの同行（pal.js）
   const M = () => Game.meet; // 組み合わせ（meet.js）
   const TG = () => Game.together; // 一緒に触る（together.js）
   const LI = () => Game.little; // ちいさな景色（little.js）
+  const DM = () => Game.demo; // 組み合わせの見本（demo.js）
   // 身なりの組み合わせの間は、立ち止まって見る（歩き続けると、物がハムスターの体の後ろへ流れて見えなくなる）
   const watching = (s) => !!(s.meet && Game.lands.MEET[s.meet.id].how === 'pass');
   const busy = (s, cfg) => !!s.carry || (s.pet && s.t - s.pet.lastT <= cfg.pet.gapMs / 1000) || BUSY.includes(s.ham.act) || watching(s);
@@ -821,7 +825,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const blownSt = (def) => (def.gone === 'stem' ? 'blown' : def.gone ? 'gone' : 'sway');
 
   // 物の反応（置いたとき）。{ react, spawn, away, meets } を返す（meets: 跳んだ先で起きた組み合わせの出来事）
-  function react(s, o, cfg) {
+  function react(s, o, cfg, finger = true) {
     const def = OBJ()[o.kind], st = stOf(s, o.key), meets = [];
     let r = def.act === 'blow' ? 'blow' : def.tap, spawn = null, away = false;
     st.t = s.t;
@@ -831,7 +835,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // 何度かは少し先へ跳んで止まる。hops 回跳んだあとか、次に跳ぶと画面の前の端を越えるときは、飛び去る（def.away 秒で消える）
         st.n++;
         if (st.n > def.hops || o.x + def.dx + def.r > cfg.view.w - cfg.layout.edge) { st.st = 'away'; away = true; }
-        else { st.dx += def.dx; st.st = r; M().tryLand(s, o, cfg, meets); }
+        else { st.dx += def.dx; st.st = r; M().tryLand(s, o, cfg, meets, finger); }
         break;
       case 'pop': st.st = 'gone'; break;
       case 'open': st.st = st.st === 'open' ? null : 'open'; r = st.st ? 'open' : 'close'; break;
@@ -1152,7 +1156,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       else if (h.act === 'dig') { s.stash += s.cheeks; const n = s.cheeks; s.cheeks = 0; setAct(s, 'stand'); out.push({ type: 'stash', n, stash: s.stash }); }
       else if (h.act === 'wake') { setAct(s, 'stand'); out.push({ type: 'awake' }); }
       else if (h.act === 'bed') { setAct(s, 'sleep'); out.push({ type: 'asleep' }); }
-      else if (['eat', 'poke', 'roll', 'idle', 'beg', 'wear', 'sneeze', 'bounce', 'hug', 'banzai', 'nose'].includes(h.act)) setAct(s, h.act === 'idle' ? 'sit' : 'stand');
+      else if (['eat', 'poke', 'roll', 'idle', 'beg', 'wear', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo'].includes(h.act)) setAct(s, h.act === 'idle' ? 'sit' : 'stand');
     }
     // 組み合わせの反応の終わり
     M().step(s, cfg, out);
@@ -1199,6 +1203,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // ちいさな景色: 歩いた距離で抽選する。景色の驚きが出たら、去り始める（外へ出て去る）
     if (s.sight && s.little) s.little.until = Math.min(s.little.until, s.t);
     LI().step(s, cfg, out);
+    // 組み合わせの見本: 指で起こす組み合わせの 2 つが並んでいると、ときどきハムスターが自分で起こして見せる
+    DM().step(s, cfg, out);
     // 運ばれないまま、贈り物がハムスターの所まで流れてきたら、振り返って自分で拾って身につける（贈り物はなくならない）
     if (canWear(s) && h.act !== 'wear') {
       const p = s.free.find((q) => q.kind === 'gift' && q.wx - s.d <= cfg.layout.hamX + 4);
@@ -1224,7 +1230,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return [{ type: 'bed' }];
   }
 
-  Game.walk = { create, touch, step, bedtime, visible, hamBox, busy, landHere, hamWx, sightPos, sightAt, addFree, stOf, locked, setAct, giftOut, pickGift };
+  Game.walk = { create, touch, step, react, bedtime, visible, hamBox, busy, landHere, hamWx, sightPos, sightAt, addFree, stOf, locked, setAct, giftOut, pickGift };
 })();
 </script>
 <script>
@@ -1288,7 +1294,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // 跳んで止まった直後（o は跳ぶ前の見えている物。st.dx はもう足してある）。起きたら true
-  function tryLand(s, o, cfg, out) {
+  function tryLand(s, o, cfg, out, finger = true) {
     if (s.meet) return false;
     const ids = rowsFor('land', o.kind);
     if (!ids.length) return false;
@@ -1302,7 +1308,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (dd <= t.r + pad && dd < bd) { best = { id, t }; bd = dd; }
     }
     if (!best) return false;
-    return begin(s, best.id, o, best.t, best.t.x, best.t.cy, true, cfg, out);
+    return begin(s, best.id, o, best.t, best.t.x, best.t.cy, finger, cfg, out);
   }
 
   // 点 (px, py) から線分 (x0, y0)-(x0 + ux L, y0 + uy L) への距離と、線分の上の進み（0〜L）
@@ -1311,7 +1317,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return { d: Math.hypot(px - (x0 + ux * u), py - (y0 + uy * u)), u };
   }
   // はらって飛ばす物 o の通り道に相手がいれば起こす。起きた組み合わせの id を返す（なければ null）
-  function tryBlow(s, o, vx, vy, cfg, out) {
+  function tryBlow(s, o, vx, vy, cfg, out, finger = true) {
     if (s.meet) return null;
     const ids = rowsFor('blow', o.kind), v = Math.hypot(vx, vy);
     if (!ids.length || !v) return null;
@@ -1332,7 +1338,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (r.d <= t.r + pad && r.u > 0 && (!best || r.u < best.u)) best = { id, t, u: r.u, x: t.x, y: t.cy };
     }
     if (!best) return null;
-    return begin(s, best.id, o, best.t, best.x, best.y, true, cfg, out) ? best.id : null;
+    return begin(s, best.id, o, best.t, best.x, best.y, finger, cfg, out) ? best.id : null;
   }
 
   // 歩いた直後: 画面の x が、ハムスターの前の所（身なりは meet.passX、足元は meet.footX。hamX から前へのドット）をまたいだ物と出会う
@@ -1383,7 +1389,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 距離 d の所で、置いた物だけの場面にする（区切りの物は出さない。ハムスターは起きて立つ）。一緒に触る（together.js）の場面も使う
   function clear(s, d, cfg = Game.config) {
     s.d = d; s.nest = s.d - 600;
-    s.objs = {}; s.free = []; s.meet = null; s.little = null; s.carry = null; s.pet = null; s.fingers = {}; s.credit = 0; s.sight = null;
+    s.objs = {}; s.free = []; s.meet = null; s.little = null; s.demo = null; s.carry = null; s.pet = null; s.fingers = {}; s.credit = 0; s.sight = null;
     s.rareNext = s.d + cfg.rare.every; s.rareLast = s.d;
     s.bareTo = s.d + cfg.view.w + 80;
     Wk().setAct(s, 'stand');
@@ -1435,7 +1441,139 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return out;
   }
 
-  Game.meet = { tryCarry, tryLand, tryBlow, passBy, step, stage, kick, hamFree, clear };
+  Game.meet = { tryCarry, tryLand, tryBlow, passBy, step, stage, kick, hamFree, clear, begin, free };
+})();
+</script>
+<script>
+// 組み合わせの見本（ルール側の純粋な関数。DOM・音・絵に触らない）。設計書 2026-11-22-hoppe-walk-demo-design.md。
+// 指で起こす組み合わせの 2 つが画面に並んでいると、ハムスターがときどき立ち止まって、自分で起こして見せる。
+//   toss（運ぶ組み合わせ）: ほっぺから A を出して、B の上へ投げる / blow（はらう）: 前の A へ息を吹く / call（跳ぶ）: 前の A に鳴いて跳ねさせる
+// 乱数は旅と別（s.drng）。組み合わせが起きてから demo.gap 歩くまでは出さない。物が動く前に子が物を運び始めたら、やめる。
+// 状態: s.demo = { id, how, keyA, keyB, kindA, t0, fire, fired, until, from, to }（保存しない）、s.demoNext / s.demoLast（距離）
+// 出来事: demo { id, how, x, y } / demoFire { id, how, x, y } / demoEnd { id, cancel }。組み合わせは meet（finger: false）
+(function () {
+  const Game = (window.Game = window.Game || {});
+  const RNG = Game.rng;
+  const T = () => Game.lands.MEET;
+  const OBJ = () => Game.lands.OBJ;
+  const Wk = () => Game.walk;
+  const M = () => Game.meet;
+  const HOW = { carry: 'toss', blow: 'blow', land: 'call' }; // 組み合わせのきっかけ → 見せ方
+  // toss で投げたごはんが着く所（B の足元から）。組み合わせの側の小さなごはんが現れる所に合わせる（props.js）
+  const TO = { seed: [0, -27], apple: [2, -8], chestnut: [6, -8] };
+
+  // いま見本にできる並び [{ id, how, a, b }]（a は見えている物か、toss ならなし）
+  function candidates(s, cfg) {
+    const L = cfg.layout, V = cfg.view, D = cfg.demo, out = [];
+    const vis = Wk().visible(s, cfg), front = (o) => o.x - L.hamX >= 10 && o.x - L.hamX <= D.reach;
+    for (const [id, row] of Object.entries(T())) {
+      const how = HOW[row.how];
+      if (!how || row.b === 'ham') continue;
+      const bs = vis.filter((o) => o.kind === row.b && M().free(s, o, id, cfg));
+      if (!bs.length) continue;
+      if (how === 'toss') {
+        for (const b of bs) if ((!row.regrow || (b.st && b.st.n >= 1)) && b.x >= L.hamX + 24 && b.x <= V.w - L.edge - 8) out.push({ id, how, a: null, b });
+        continue;
+      }
+      for (const a of vis) {
+        if (a.kind !== row.a || !front(a)) continue;
+        const def = OBJ()[a.kind];
+        if (Wk().locked(s, def, a.st)) continue;
+        if (how === 'blow') {
+          if (a.st && a.st.st && (!def.again || a.st.st === 'meet')) continue;
+          for (const b of bs) {
+            const dx = b.x - a.x, dy = b.cy - a.cy;
+            if (dx > 4 && Math.hypot(dx, dy) <= cfg.meet.blowLen + b.r) out.push({ id, how, a, b });
+          }
+        } else {
+          // 跳んで止まる回のうちで、跳んだ先が B の当たりに入る（meet.tryLand と同じ）
+          const st = a.st || { n: 0, dx: 0 }, nx = a.x + def.dx, pad = cfg.touch.pad + cfg.meet.landPad;
+          if ((st.n || 0) + 1 > def.hops || nx + def.r > V.w - L.edge) continue;
+          if (a.st && ['away', 'gone', 'meet'].includes(a.st.st)) continue;
+          for (const b of bs) if (b.key !== a.key && Math.hypot(nx - b.x, a.y - b.y) <= b.r + pad) out.push({ id, how, a, b });
+        }
+      }
+    }
+    return out;
+  }
+
+  const hamOk = (s) => ['walk', 'stand'].includes(s.ham.act) && !s.carry && !s.pet && !s.meet && !s.tog && !(s.sight && s.sight.bye);
+  const mouth = (cfg) => ({ x: cfg.layout.hamX + 14, y: cfg.layout.footY - 18 });
+
+  function start(s, c, cfg, out) {
+    const D = cfg.demo, ms = D.ms[c.how] / 1000, row = T()[c.id];
+    const m = mouth(cfg);
+    s.demo = { id: c.id, how: c.how, keyA: c.a ? c.a.key : null, keyB: c.b.key, kindA: row.a, t0: s.t, fire: s.t + D.fire[c.how], fired: false, until: s.t + ms,
+      from: { x: m.x, y: m.y }, to: c.how === 'toss' ? { x: c.b.x + TO[row.a][0], y: c.b.y + TO[row.a][1] } : { x: c.b.x, y: c.b.cy } };
+    s.demoPrev = c.id;
+    Wk().setAct(s, 'demo', ms, c.how);
+    const at = c.a || c.b;
+    out.push({ type: 'demo', id: c.id, how: c.how, x: at.x, y: at.cy });
+  }
+
+  // 物を動かす（toss は着いたとき、blow は息が届いたとき、call は鳴いたとき）
+  function fire(s, cfg, out) {
+    const d = s.demo, vis = Wk().visible(s, cfg), b = vis.find((o) => o.key === d.keyB), a = d.keyA && vis.find((o) => o.key === d.keyA);
+    d.fired = true;
+    if (!b || (d.keyA && !a) || (a && Wk().locked(s, OBJ()[a.kind], a.st))) return; // 先に指で動かされた
+    if (d.how === 'toss') {
+      if (M().free(s, b, d.id, cfg) && M().begin(s, d.id, null, b, b.x, b.cy, false, cfg, out, d.kindA)) out.push({ type: 'demoFire', id: d.id, how: d.how, x: b.x, y: b.cy });
+    } else if (d.how === 'blow') {
+      const meets = [], met = M().tryBlow(s, a, b.x - a.x, b.cy - a.cy, cfg, meets, false);
+      if (!met) return;
+      out.push({ type: 'demoFire', id: d.id, how: d.how, x: a.x, y: a.cy });
+      out.push({ type: 'blow', key: a.key, kind: a.kind, x: a.x, y: a.cy, vx: (b.x - a.x) / 60, vy: (b.cy - a.cy) / 60, gone: OBJ()[a.kind].gone, met, demo: true });
+      out.push(...meets);
+    } else {
+      out.push({ type: 'demoFire', id: d.id, how: d.how, x: a.x, y: a.cy });
+      const { react: r, spawn, away, meets } = Wk().react(s, a, cfg, false);
+      out.push({ type: 'hit', key: a.key, kind: a.kind, x: a.x, y: a.cy, react: r, spawn, away, met: meets.length ? meets[0].id : undefined, demo: true });
+      out.push(...meets);
+    }
+  }
+
+  // walk.step から毎回（歩いたあと）
+  function step(s, cfg, out) {
+    const D = cfg.demo;
+    if (!s.drng) { s.drng = { rng: (s.seed ^ 0x51ed27) | 0 }; s.demoNext = s.d + D.every; s.demoLast = s.d; }
+    if (s.meet) s.demoLast = s.d; // 組み合わせ（指でも見本でも）が起きている間は、間をあけ直す
+    const d = s.demo;
+    if (d) {
+      // 物が動く前に、子が物を運び始めたら、やめる（歩かせるためのタップでは、やめない）
+      if (!d.fired && s.carry) { s.demo = null; if (s.ham.act === 'demo') Wk().setAct(s, 'stand'); out.push({ type: 'demoEnd', id: d.id, cancel: true }); return; }
+      if (!d.fired && s.t >= d.fire) fire(s, cfg, out);
+      if (s.t >= d.until) { s.demo = null; s.demoLast = s.d; out.push({ type: 'demoEnd', id: d.id }); }
+      return;
+    }
+    if (s.d < s.demoNext) return;
+    s.demoNext = s.d + D.every;
+    if (s.d - s.demoLast < D.gap || !hamOk(s)) return;
+    const cs = candidates(s, cfg);
+    const only = s.demoOnly; // 確かめ用: その組み合わせだけ
+    if (!cs.length || (!only && RNG.next(s.drng) >= D.p)) return;
+    const pool = cs.filter((c) => (only ? c.id === only : c.id !== s.demoPrev));
+    const list = pool.length || only ? pool : cs;
+    if (!list.length) return;
+    start(s, list[Math.floor(RNG.next(s.drng) * list.length)], cfg, out);
+  }
+
+  // ---- 確かめ用（?demo=<id>・dev/meets.html・テスト）----
+  // その組み合わせの見本がすぐ起きる場面（A と B をハムスターの前に置く）。少し歩くと始まる
+  function stage(s, id, cfg = Game.config) {
+    const row = T()[id], LANDS = Game.lands.LANDS, L = cfg.layout;
+    const land = Math.max(0, LANDS.findIndex((l) => [...l.spawn, ...l.find].some((x) => x.kind === row.b) || (row.b === 'appletree' && l.id === 'mori')));
+    M().clear(s, land * cfg.land.len + 300, cfg);
+    s.tog = null; s.togNext = 0;
+    const put = (kind, x, y) => Wk().addFree(s, kind, x + s.d, y).key;
+    const how = HOW[row.how];
+    if (how === 'toss') { const k = put(row.b, 92, L.footY - 4); if (row.regrow) Wk().stOf(s, k).n = 1; } // 木は実を 1 つ落としたあと
+    else if (how === 'blow') { put(row.a, L.hamX + 34, L.footY - 2); put(row.b, L.hamX + 34 + 40, L.footY - 2); }
+    else { put(row.a, L.hamX + 34, L.footY - 2); put(row.b, L.hamX + 34 + OBJ()[row.a].dx, L.footY - 2); }
+    s.drng = { rng: (s.seed ^ 0x51ed27) | 0 }; s.demoNext = s.d; s.demoLast = s.d - cfg.demo.gap; s.demoPrev = null; s.demoOnly = id;
+    return { how };
+  }
+
+  Game.demo = { step, candidates, stage, HOW };
 })();
 </script>
 <script>
@@ -3399,6 +3537,27 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // おみやげを投げてくれたら、目を丸くして小さく口を開ける
         if (s.sight && s.sight.bye && s.sight.bye.kind === 'gift' && u >= 1.6) { p.eyes = 'wide'; p.mouth = 'small'; p.look = 1; }
         break;
+      // 組み合わせの見本（demo.js）。時刻は config.demo.fire に合わせる
+      //   toss: ほっぺから出して持つ → 振りかぶる → 前へ投げる → 着くのを見る / blow: 息を吸ってほっぺをふくらませる → 前へ吹く / call: 前の物に気づく → 「チュッ」と鳴く
+      case 'demo':
+        if (h.kind === 'toss') {
+          if (u < 0.15) { p.look = 1; p.paws = 'up'; }
+          else if (u < 0.45) { p.paws = 'reach'; p.pawY = 0; p.eyes = 'happy'; } // 前足の先に乗せて差し出す（顔の前に重ねない）
+          else if (u < 0.55) { p.paws = 'reach'; p.bob = -1; p.look = 1; }
+          else if (u < 0.7) { p.paws = 'reach'; p.lean = 2; p.mouth = 'small'; p.look = 1; }
+          else if (u < 0.95) { p.eyes = 'wide'; p.look = 1; }
+          else { p.eyes = 'happy'; p.mouth = 'open'; }
+        } else if (h.kind === 'blow') {
+          if (u < 0.25) { p.cheeks = 3; p.look = 1; p.bob = -1; }
+          else if (u < 0.7) { p.cheeks = u < 0.4 ? 3 : u < 0.5 ? 2 : u < 0.6 ? 1 : 0; p.mouth = 'small'; p.lean = u >= 0.45 && u < 0.6 ? 2 : 1; p.eyes = 'squint'; } // 吹きながら、ほっぺがしぼむ
+          else { p.eyes = 'happy'; p.look = 1; }
+        } else {
+          if (u < 0.3) { p.eyes = 'wide'; p.look = 1; }
+          else if (u < 0.45) { p.paws = 'reach'; p.pawY = u < 0.38 ? 0 : 2; p.look = 1; } // 前足を前へ出して、とんと下ろす（たたくのまね）
+          else if (u < 0.6) { p.mouth = 'open'; p.bob = -1; p.hatY = -1; p.look = 1; }
+          else { p.eyes = 'happy'; p.look = 1; }
+        }
+        break;
       default: if (cyc(2.7, 10) === 0) p.eyes = 'closed'; break;
     }
     if (s.pet && s.t - s.pet.lastT <= cfg.pet.gapMs / 1000 && h.act !== 'roll') p.eyes = 'happy';
@@ -4152,7 +4311,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
   }
 
-  Game.props = { draw, front, splash, shadow, grid };
+  // 組み合わせで使う小さなごはん（種・りんご・くり）を (x, y) を真ん中に。見本（render.drawDemo）でハムスターが持って投げる
+  function smallFood(g, kind, x, y) {
+    x = Math.round(x); y = Math.round(y);
+    if (kind === 'seed') grid(g, ['.g.', 'gfg', 'gcg', 'gfg', '.g.'], x - 1, y - 2);
+    else if (kind === 'apple') { oell(g, x, y, 2, 2, PAL.i, PAL.g); px(g, 6, x - 1, y - 1); px(g, 'f', x, y - 3); }
+    else nut(g, x, y);
+  }
+
+  Game.props = { draw, front, splash, shadow, grid, smallFood };
 })();
 </script>
 <script>
@@ -5248,6 +5415,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // 親の印（右上）と、押し続けた進み、左下の「おとな」のボタン、親の画面
+  // 見本の toss: 0.15〜0.55 秒は前足に持ち、0.55 秒から fire（着く）まで弧を描いて飛ぶ
+  function drawDemo(g, s) {
+    const d = s.demo; if (!d || d.how !== 'toss' || d.fired) return;
+    const L = Game.config.layout, u = s.t - d.t0, F = Game.config.demo.fire.toss;
+    if (u < 0.15) return;
+    // 組み合わせの側と同じ小さなごはん（着いた所でそのまま入れ替わる）。持つ所は差し出した前足の先の上（体の外、地面の色の上。顔や胸の線に埋もれない）、振りかぶると 1 ドット上
+    const food = (x, y) => Game.props.smallFood(g, d.kindA, x, y);
+    if (u < 0.45) { food(L.hamX + 20, L.footY - 18); return; }
+    if (u < 0.55) { food(L.hamX + 20, L.footY - 19); return; }
+    const k = Math.min(1, (u - 0.55) / (F - 0.55)), x0 = L.hamX + 23, y0 = L.footY - 18; // 前足の先から
+    food(x0 + (d.to.x - x0) * k, y0 + (d.to.y - y0) * k - Math.sin(Math.PI * k) * 16);
+  }
   function drawParent(g, app) {
     const cfg = Game.config, C = cfg.parent, P = app.parent, now = app.time * 1000, T = Game.bake, tx = (k) => Game.lang.t('parent.' + k);
     if (!P) return;
@@ -5424,6 +5603,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
       // 組み合わせのうち、ハムスターより手前に描くもの
       if (night < 1) Game.props.front(g, s, t);
+      // 組み合わせの見本で、ハムスターが投げたごはん（持つ → 弧を描いて相手の上へ）
+      if (night < 1) drawDemo(g, s);
       // 一緒に触ったときの絵（ハートの橋・虹の橋・頭の上のハート）
       if (night < 1) Game.togart.draw(g, s, t);
       // 運んでいるごはん: 指より上に、白い縁つきで。口のまわりに、ここへ という輪が脈打つ（贈り物は体のまわりに大きな輪）
@@ -5485,7 +5666,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 //   ?meet=<id>（その組み合わせがすぐ起きる場面から。lands.js の MEET。保存しない）/
 //   ?tog=<id>（一緒に触る hug|banzai|pair|skybow がすぐ起こせる場面から。保存しない）/
 //   ?pal=0|1|2（もりで、りすがその段まで一緒に歩いたところ。少しで別れる。保存しない）/
-//   ?little=<id>（ちいさな景色をその土地から。lands.js の LITTLE。少し歩くたびに出る。保存しない）
+//   ?little=<id>（ちいさな景色をその土地から。lands.js の LITTLE。少し歩くたびに出る。保存しない）/
+//   ?demo=<id>（組み合わせの見本がすぐ起きる場面から。lands.js の MEET の、運ぶ・はらう・跳ぶ。保存しない）
 //   季節ごとの版（dev/build-lands.mjs）は window.HOPPE_WALK_URL に '?land=2&nosave=1' などを埋めてあり、URL の代わりに読む
 (function () {
   const Game = (window.Game = window.Game || {});
@@ -5498,7 +5680,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const togId = Game.together.IDS.includes(q.get('tog')) ? q.get('tog') : null;
   const palLv = ['0', '1', '2'].includes(q.get('pal')) ? +q.get('pal') : null;
   const littleId = Game.lands.LITTLE[q.get('little')] ? q.get('little') : null;
-  const nosave = q.get('nosave') === '1' || !!meetId || !!togId || palLv != null || !!littleId;
+  const demoId = Game.lands.MEET[q.get('demo')] && Game.demo.HOW[Game.lands.MEET[q.get('demo')].how] ? q.get('demo') : null;
+  const nosave = q.get('nosave') === '1' || !!meetId || !!togId || palLv != null || !!littleId || !!demoId;
   if (littleId) Object.assign(cfg.little, { every: 20, gap: 20, force: littleId });
   if (q.get('rare') === 'gift') Object.assign(cfg.rare, { every: 40, p: 1, minGap: 0, gift: 1 });
   if (q.get('rare') === 'tophat') cfg.rare.tophat = 1;
@@ -5533,6 +5716,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   if (meetId) Game.meet.stage(app.walk, meetId, cfg);
   if (togId) Game.together.stage(app.walk, togId, cfg);
   if (palLv != null) Game.pal.stage(app.walk, palLv, cfg, 3);
+  if (demoId) { app.walk.ham.act = 'stand'; Game.demo.stage(app.walk, demoId, cfg); }
   const note = (e) => { app.log.push(e); if (app.log.length > 300) app.log.shift(); };
   const mix = () => Game.world.mixAt(Game.walk.hamWx(app.walk, cfg), cfg);
   const key = () => Game.walk.landHere(app.walk, cfg).key;
@@ -5568,7 +5752,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         break;
       case 'hit': {
         const def = Game.lands.OBJ[e.kind];
-        HP.play('hit');
+        if (!e.demo) HP.play('hit'); // 見本（ハムスターが起こした）は振動しない
         switch (e.react) {
           case 'bloom': A.play('bloom', { hz: hz(12) }); word('bloom', '#fee761', e.x, e.y - 14); F.burstDots(e.x, e.y, '#f6757a'); break;
           case 'sway': A.play(e.kind === 'flower' ? 'bloom' : 'boing', { hz: hz(12), gain: 0.5 }); F.spray(e.x, e.y, e.kind === 'flower' ? '#f6757a' : '#ffffff', 3, 30); break;
@@ -5620,6 +5804,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       // 景色の驚き（lands.js の SIGHT）
       case 'sight': sightFx(e); break;
       case 'sightHit': sightHitFx(e); break;
+      // 組み合わせの見本: なげる（ほっぺから出して投げる）/ ふーっ（息を吹く）/ ちゅっ（鳴いて跳ねさせる）。振動なし
+      case 'demo': {
+        const later = (sec, fn) => app.later.push({ t: app.time + sec, fn });
+        if (e.how === 'toss') { later(0.12, () => A.play('grab', { gain: 0.6 })); later(0.55, () => A.play('swish', { gain: 0.7 })); }
+        if (e.how === 'blow') {
+          // 口から前の物へ息の粒（雪の土地では白い地に溶けないよう灰青）
+          const mx = L.hamX + 19, my = L.footY - 20, dx = e.x - mx, dy = e.y - my, n = Math.hypot(dx, dy) || 1;
+          const snow = Game.walk.landHere(s, cfg).id === 'yuki';
+          later(0.3, () => { A.play('fwoosh', { gain: 0.6 }); F.flick(mx, my, (dx / n) * 0.5, (dy / n) * 0.5, snow ? '#8b9bb4' : '#ffffff'); });
+        }
+        if (e.how === 'call') later(0.45, () => { A.play('squeak', { gain: 0.7 }); word('chu', '#ffffff', L.hamX + 22, hamTop() - 4, 'S'); });
+        break;
+      }
       // ちいさな景色: 出たときは小さな音だけ（鳴く生き物）。触ると音と擬音 S（振動なし）
       case 'little': { const d = Game.lands.LITTLE[e.kind]; if (d.cue) A.play(d.cue, { gain: cfg.little.cueGain }); break; }
       case 'littleHit': {
@@ -5704,7 +5901,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         break;
       }
       // はらった物が組み合わせの相手へ飛ぶときは、普段の飛ぶ粒を出さない（組み合わせの絵が描く）
-      case 'blow': if (e.met) { HP.play('hit'); A.play('fwoosh'); } else blowFx(e, e.vx, e.vy); break;
+      case 'blow': if (e.met) { if (!e.demo) HP.play('hit'); A.play('fwoosh'); } else blowFx(e, e.vx, e.vy); break;
       case 'meet': meetFx(e); break;
       case 'together': togetherFx(e); break;
       case 'step':
