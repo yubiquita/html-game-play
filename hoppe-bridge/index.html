@@ -1235,10 +1235,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const canHelp = (s, cfg = Game.config) => !s.done && s.falls[s.gi] >= cfg.help.falls;
   // 板を谷にかざせるか（かさねて測る、または助け舟）
   const overlay = (s) => s.stage.mode === 'overlay' || s.helpOn;
+  // 準備（板を切る・台にのせる・下ろす・切り直す・まとめる・そろえる）は、わたる の間もできる（かさねて測るときは板が谷の上なのでできない）
+  const prepBusy = (s) => s.done || (!!s.crossing && overlay(s));
 
   // 詰みの確かめ（板を切ったあとと、谷を渡ったあと）。今の手持ち（橋に置いた分も含む）で最後まで渡りきれるか。
   // 渡りきれないとき、この谷の頭からなら渡りきれるなら 'gap'、だめなら 'start'。変わったときだけ出来事を返す
   function checkStuck(s, cfg) {
+    if (s.crossing) { s.crossing.prep = true; return []; } // わたる の間は確かめない（片づけのあとで確かめる）
     const S = Game.solver;
     let v = null;
     if (!s.done && !S.canClear({ boards: s.hand.boards, pieces: s.hand.pieces.concat(s.bridge, s.bench, s.bench2) }, s.gi, s.stage, cfg)) v = S.canClear(s.snap, s.gi, s.stage, cfg) ? 'gap' : 'start';
@@ -1285,10 +1288,11 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
   // 切る数を決める（まだ切れていない）。負の数は「まとめる数」。2 段のときは「そろえる数」
   function setCut(s, n, cfg = Game.config) {
-    if (busy(s)) return [];
+    if (prepBusy(s)) return [];
     if (n !== 1 && !(s.bench2.length ? alignOptions(s, cfg).includes(n) : n > 0 ? cutOptions(s, cfg).includes(n) : mergeOptions(s, cfg).includes(-n))) return [];
     if (n === s.cutN || (n === 1 && !s.bench.length && s.hand.boards < 1)) return [];
     s.cutN = n;
+    if (s.crossing) s.crossing.prep = true;
     return [{ type: 'cutn', n }];
   }
 
@@ -1297,7 +1301,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function cut(s, cfg = Game.config) {
     if (s.cutN < 0) return merge(s, cfg);
     if (s.bench2.length) return align(s, cfg);
-    if (busy(s) || s.cutN < 2 || !cutOptions(s, cfg).includes(s.cutN)) return [];
+    if (prepBusy(s) || s.cutN < 2 || !cutOptions(s, cfg).includes(s.cutN)) return [];
     const n = s.cutN;
     s.cutN = 1;
     if (s.bench.length) {
@@ -1315,7 +1319,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // まとめる: 台の切れはしを k 枚ずつ 1 枚に（cutN = −k）。まとめられなければ何も変えない（選んだ数もそのまま）
   function merge(s, cfg = Game.config) {
     const k = -s.cutN;
-    if (busy(s) || !mergeOptions(s, cfg).includes(k)) return [];
+    if (prepBusy(s) || !mergeOptions(s, cfg).includes(k)) return [];
     const count = s.bench.length, d = cfg.unit / s.bench[0];
     if (!mergeable(count, d, k)) return [{ type: 'mergeNo', k, bad: mergeFrames(count, d, k).flatMap((f, i) => (f.bad ? [i] : [])) }];
     const len = s.bench[0] * k;
@@ -1327,7 +1331,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // そろえる（2 段のとき。cutN = N）: N が両方の分母で割り切れれば、両方の段を 1/N に切って 1 段にする。だめなら何も変えない
   function align(s, cfg = Game.config) {
     const n = s.cutN, U = cfg.unit;
-    if (busy(s) || !alignOptions(s, cfg).includes(n)) return [];
+    if (prepBusy(s) || !alignOptions(s, cfg).includes(n)) return [];
     const d1 = U / s.bench[0], d2 = U / s.bench2[0];
     if (n % d1 || n % d2) return [{ type: 'alignNo', n, bad: alignBad(s, n, cfg) }];
     const len = U / n, counts = [s.bench.length, s.bench2.length], from = [d1, d2];
@@ -1341,7 +1345,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // のるのは 1/n の切れはしだけ。台にあるものと同じ長さで、合計が板 1 枚ぶんまで。
   // align のステージでは、違う長さは 2 段目にのる（2 種類まで。2 段の合計が板 1 枚ぶんまで）
   function toBench(s, len, cfg = Game.config) {
-    if (busy(s) || !s.stage.recut) return [];
+    if (prepBusy(s) || !s.stage.recut) return [];
     const i = s.hand.pieces.indexOf(len);
     if (i < 0) return [];
     const row = s.bench.length && s.bench[0] !== len ? 1 : 0;
@@ -1355,7 +1359,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 台から下ろす: その段（row: 0 上、1 下）の右端の 1 枚を置き場へ
   function fromBench(s, row = 0) {
     const from = row ? s.bench2 : s.bench;
-    if (busy(s) || !from.length) return [];
+    if (prepBusy(s) || !from.length) return [];
     const wasTwo = s.bench2.length > 0, len = from.pop();
     s.hand.pieces.push(len);
     desc(s.hand.pieces);
@@ -1403,14 +1407,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const g = gap(s), total = sum(s.bridge), n = s.bridge.length;
     const result = total < g.len ? 'short' : total > g.len ? 'long' : n <= g.par ? 'sturdy' : 'creak';
     const gold = result === 'sturdy' && !!s.stage.recut && n <= g.min; // 金のたね: いちばん少ない枚数（長さの違う切れはしを混ぜてもよい）
-    s.crossing = { result, gold, total, len: g.len, bridge: s.bridge.slice() };
+    s.crossing = { result, gold, total, len: g.len, bridge: s.bridge.slice(), snap: { boards: s.hand.boards, pieces: desc(s.hand.pieces.concat(s.bench, s.bench2)) } }; // snap: 渡れたら次の谷の「着いたときの手持ち」（わたる の間の準備は含めない）
     return [{ type: 'cross', result, gold, total, len: g.len, bridge: s.bridge.slice(), gi: s.gi }];
   }
 
   // わたる の結果を片づける
   function settle(s, cfg = Game.config) {
     if (!s.crossing) return [];
-    const { result, gold } = s.crossing, ev = [];
+    const { result, gold, prep, snap } = s.crossing, ev = [];
     s.crossing = null;
     if (result === 'short' || result === 'long') {
       // 落ちた: 橋に置いた切れはしは手持ちに戻る。切ってしまった板は戻らない
@@ -1419,6 +1423,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       s.falls[s.gi]++;
       ev.push({ type: 'fell', result, gi: s.gi, falls: s.falls[s.gi] });
       if (s.falls[s.gi] === cfg.help.falls) ev.push({ type: 'help_ready', gi: s.gi });
+      if (prep) ev.push(...checkStuck(s, cfg));
       return ev;
     }
     // 渡れた: 使った切れはしは手持ちからなくなる
@@ -1429,13 +1434,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (result === 'sturdy') ev.push({ type: 'seed', seeds: seeds(s), gold: !!gold });
     s.gi++;
     s.route = 0;
-    if (!s.bench.length) s.cutN = 1;
+    if (!s.bench.length && !prep) s.cutN = 1; // わたる の間に選んだ数はそのまま
     s.helpOn = false;
     if (s.gi >= s.stage.gaps.length) {
       s.done = true;
       ev.push({ type: 'clear', result: outcome(s) });
     } else {
-      s.snap = { boards: s.hand.boards, pieces: desc(s.hand.pieces.concat(s.bench, s.bench2)) }; // 台の切れはしも手持ちのうち
+      s.snap = snap; // 台の切れはしも手持ちのうち
       ev.push({ type: 'gap', gi: s.gi });
       ev.push(...checkStuck(s, cfg));
     }
@@ -4011,7 +4016,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (e.type === 'up' && d0 && d0.kind === 'btn') { const b = R.buttons(app).find((b) => b.id === d0.id); if (b && inside(b, x, y, 4)) press(b); }
       return;
     }
-    if (app.anim) { if (e.type === 'down') skipAnim(); return; }
+    // わたる の間も、置き場と台・板の準備（切る・台にのせる・下ろす・まとめる・そろえる）はできる。それ以外を触ったら、落ちる演出を飛ばす
+    const walking = !!app.anim;
+    if (walking && (RU.overlay(s) || s.done)) { if (e.type === 'down') skipAnim(); return; }
     // 分かれ道のお手本の途中で触ったら、元の道に戻してお手本を終える（触ったことは、そのまま受ける）
     if (app.demo && e.type === 'down') endDemo();
     if (e.type === 'down') {
@@ -4022,30 +4029,40 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         const dd = Math.hypot(Math.max(gr.x - x, 0, x - (gr.x + w)), Math.max(gr.y - y, 0, y - (gr.y + h)));
         if (dd <= L.pieceSlop && dd < bd) { bd = dd; best = gr; }
       }
-      if (best) { app.drag = { kind: 'piece', len: best.len, x, y, y0: y }; return; }
+      if (best && (!walking || s.stage.recut)) { app.drag = { kind: 'piece', len: best.len, x, y, y0: y }; return; }
+      if (walking) { prepDown(s, x, y); if (!app.drag) skipAnim(); return; }
       // 橋の上の切れはしをつまむ: いったん手持ちに戻して、そのまま指についてくる
       for (const r of R.bridgeRects(s.bridge, R.routeDy(s))) if (inside({ x: r.x, y: r.y - 4, w: r.w, h: r.h + 10 }, x, y)) { dispatch(RU.take(s, r.i)); app.drag = { kind: 'piece', len: r.len, x, y, y0: Infinity }; return; }
       if (inside(hamRect(), x, y)) { app.drag = { kind: 'ham', x, x0: x }; return; }
       // 分かれ道: 選んでいないほうの橋をタップすると、そちらへ移る
       if (RU.fork(s)) { const o = 1 - s.route, oy = L.deckY + L.forkDy[o]; if (y >= oy - 12 && y < oy + L.deckH + L.deckFront + 5) { app.tapT = app.time; app.tapAt = { x, y }; dispatch(RU.route(s, o)); return; } }
-      if (R.hasTarget(s)) {
-        const b = R.boardRect(s);
-        // 台の切れはしは、上・下にも広くつまめる（細かく切ると小さいので。左の端は画面の端まで）
-        const pick = s.bench.length > 0 && x >= -R.fx && x < b.x + Math.max(RU.sum(s.bench), RU.sum(s.bench2)) + 4;
-        // 2 段のとき: 段の境目より上なら上の段（2 種類目）をつまむ
-        const row = s.bench2.length && y < L.boardY - Math.round(L.align.rowUp / 2) + 2 ? 1 : 0;
-        if ((x >= b.x - 4 || pick) && x < b.x + b.w + 4) {
-          // 板の上: 横に動けば切る数、下へ動けば切る（動き出してから決める）。
-          // 台の切れはしの上・まわりなら、上へ動かすか、線がないときに下へ動かすと、その切れはしをつまむ（pick）
-          if (y >= b.y - 3 && y < b.y + b.h) { app.drag = { kind: 'board', x, y, x0: x, y0: y, pick, row }; return; }
-          // 板のすぐ下: 横になぞると切る数（ここからは切れない）
-          if (y >= b.y + b.h && y < Math.min(b.y + b.h + L.countBelow, RU.overlay(s) ? L.deckY + R.routeDy(s) - 4 : Infinity)) { app.drag = { kind: 'board', below: true, x, y, x0: x, y0: y, pick, row }; return; }
-          // 板より上: 上から下へ横切るスワイプの始まり（台の切れはしの上からなら、横になぞる・上へ動かしてつまむ、もできる）
-          if (y >= b.y - L.slash.reach && y < b.y) { app.drag = pick ? { kind: 'board', x, y, x0: x, y0: y, pick, row } : { kind: 'slash', x, y, x0: x, y0: y }; return; }
-        }
-      }
+      prepDown(s, x, y);
       return;
     }
+    moveUp(e, s, x, y);
+  }
+  // 板・台を触りはじめた（切る数・切る・台の切れはしをつまむ）
+  function prepDown(s, x, y) {
+    const R = Game.render;
+    if (R.hasTarget(s)) {
+      const b = R.boardRect(s);
+      // 台の切れはしは、上・下にも広くつまめる（細かく切ると小さいので。左の端は画面の端まで）
+      const pick = s.bench.length > 0 && x >= -R.fx && x < b.x + Math.max(RU.sum(s.bench), RU.sum(s.bench2)) + 4;
+      // 2 段のとき: 段の境目より上なら上の段（2 種類目）をつまむ
+      const row = s.bench2.length && y < L.boardY - Math.round(L.align.rowUp / 2) + 2 ? 1 : 0;
+      if ((x >= b.x - 4 || pick) && x < b.x + b.w + 4) {
+        // 板の上: 横に動けば切る数、下へ動けば切る（動き出してから決める）。
+        // 台の切れはしの上・まわりなら、上へ動かすか、線がないときに下へ動かすと、その切れはしをつまむ（pick）
+        if (y >= b.y - 3 && y < b.y + b.h) { app.drag = { kind: 'board', x, y, x0: x, y0: y, pick, row }; return; }
+        // 板のすぐ下: 横になぞると切る数（ここからは切れない）
+        if (y >= b.y + b.h && y < Math.min(b.y + b.h + L.countBelow, RU.overlay(s) ? L.deckY + R.routeDy(s) - 4 : Infinity)) { app.drag = { kind: 'board', below: true, x, y, x0: x, y0: y, pick, row }; return; }
+        // 板より上: 上から下へ横切るスワイプの始まり（台の切れはしの上からなら、横になぞる・上へ動かしてつまむ、もできる）
+        if (y >= b.y - L.slash.reach && y < b.y) { app.drag = pick ? { kind: 'board', x, y, x0: x, y0: y, pick, row } : { kind: 'slash', x, y, x0: x, y0: y }; return; }
+      }
+    }
+  }
+  function moveUp(e, s, x, y) {
+    const R = Game.render;
     const d = app.drag;
     if (!d) return;
     if (e.type === 'move') {
