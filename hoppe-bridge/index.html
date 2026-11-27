@@ -46,7 +46,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       boardX: 7, boardY: 148,   // 手持ちの板（手元で切るとき）
       countBelow: 24,           // 板の下これだけの範囲をなぞっても、切る数が変わる（指で線を隠さずに選べる）。かざしているときは橋の手前まで。探検家の前（わたる の引き始め）は除く
       cutStep: 9,               // 板の上を横にこれだけなぞるごとに、切る数が 1 段変わる（左へ＝細かく）
-      bench: { dropBelow: 4, pickUp: 6 }, // 切る台: 切れはしを離すとのる範囲（台の下これだけまで）、置き場からこれだけ上へ動かしていること（その場のタップではのらない）
+      bench: { dropBelow: 4, dropAbove: 8, pickUp: 6 }, // 切る台: 切れはしを離すとのる範囲（台の下これだけまで、置き場の上の端からこれだけ上まで。上の段が置き場の上の端に近く、少し上で離すと橋に置かれてしまったので）、置き場からこれだけ上へ動かしていること（その場のタップではのらない）
       pieces: { x: 7, y: 176, w: 120, rowH: 16, rowHL: 25 }, // 切れはしの置き場（rowHL: 切れはしの下に記号を付けるときの行の高さ）
       btn: { retry: { x: 70, y: 2, w: 49, h: 11 }, menu: { x: 121, y: 2, w: 12, h: 11 }, help: { x: 30, y: 224, w: 75, h: 13 } },
       mapY: 17,                 // 道の地図（残りの谷の小さな絵）
@@ -152,7 +152,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       mergeNo: 0.25,            // まとめられないとき、赤い枠が 1 回揺れる秒
       limitGlow: 1.2,           // 上限で置けないとき、上限の印がゆっくり光る秒（「同じ長さだけ」の印も同じ）
       sameMsg: 1.6,             // 違う長さで戻されたとき、「この はしは おなじ ながさ だけ」を出す秒
-      align: 0.8,               // そろえたとき: ザクッ の間（4 割）はその場で光り、上の段が右へ寄って（3.5 割）下りてくる（終わりで ピタッ）
+      align: 0.8,               // そろえたとき: ザクッ の間（6 割）はその場で光り、上の段が下りてくる（4 割。終わりで ピタッ）。上の段は 1 段目の終わりから並ぶので横には動かない
       alignNo: 0.25,            // そろわないとき、赤い印が 1 回揺れる秒
       stepSec: 0.12,            // 走りのコマ送り（6 コマで一回り。0・3 コマ目で体が沈む）
       wonder: 0.6,              // あれ？
@@ -1281,9 +1281,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return cfg.cuts.filter((n) => n >= m);
   }
   // そろえる数 n で、1/n おきの点線に乗らない切れはしの境目（段ごとに、台の左端からの位置）。n が分母で割り切れない段だけに出る
+  // 2 段目は 1 段目が終わった所から並ぶ（2 段を合わせた長さが板 1 枚ぶんまで、が見える）。境目の x は台の左端から
   function alignBad(s, n, cfg = Game.config) {
     const u = cfg.unit / n;
-    return [s.bench, s.bench2].map((row) => row.flatMap((len, i) => ((i + 1) * len) % u ? [(i + 1) * len] : []));
+    return [s.bench, s.bench2].map((row, k) => { const x0 = k ? sum(s.bench) : 0; return row.flatMap((len, i) => (x0 + (i + 1) * len) % u ? [x0 + (i + 1) * len] : []); });
   }
 
   // 切る数を決める（まだ切れていない）。負の数は「まとめる数」。2 段のときは「そろえる数」
@@ -2884,6 +2885,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     },
     // 台の段の y（0: 台の上の段 = 1 種類目、1: その上に重ねる段 = 2 種類目）
     rowY(s, row) { const L = Game.config.layout; return row ? L.boardY - L.align.rowUp : L.boardY; },
+    // 段の左端（台の左端から）: 2 段目は 1 段目が終わった所から（ずらして、2 段を合わせた長さを台の長さと比べられるように）
+    rowX(s, row) { return row ? Game.rules.sum(s.bench) : 0; },
     // 橋の上の切れはし（左から）
     // dy: 分かれ道で選んでいる道のずれ（当たりを取るときに渡す。描くときは translate で済ませるので 0）
     bridgeRects(bridge, dy = 0) {
@@ -2907,11 +2910,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 台にのせた切れはし（左から）。板と同じ場所に並ぶ
     benchRects(s) {
       const r = R.boardRect(s), h = Game.config.layout.boardH;
-      if (s.bench2.length) return [s.bench, s.bench2].flatMap((row, k) => row.map((len, i) => ({ i, row: k, len, x: r.x + i * len, y: R.rowY(s, k), w: len, h })));
+      if (s.bench2.length) return [s.bench, s.bench2].flatMap((row, k) => row.map((len, i) => ({ i, row: k, len, x: r.x + R.rowX(s, k) + i * len, y: R.rowY(s, k), w: len, h })));
       return s.bench.map((len, i) => ({ i, row: 0, len, x: r.x + i * len, y: r.y, w: len, h: r.h }));
     },
     // 切れはしを離すと台にのる範囲（手元の台のまわり）
-    benchDrop() { const L = Game.config.layout; return { x: L.boardX - 6, y: L.trayY + 2, w: Game.config.unit + 12, h: L.boardY + L.boardH + L.bench.dropBelow - L.trayY - 2 }; },
+    // つまんだ切れはしを今離すと台にのるか（main の離したときの判定と同じ）
+    overBench(s, d) { const L = Game.config.layout; return !!s.stage.recut && d.y - L.dragLift >= L.trayY - L.bench.dropAbove && d.y0 - d.y >= L.bench.pickUp && R.inBench(d.x, d.y - L.dragLift); },
+    inBench(x, y) { const r = R.benchDrop(); return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; },
+    benchDrop() { const L = Game.config.layout, top = L.trayY - L.bench.dropAbove; return { x: L.boardX - 6, y: top, w: Game.config.unit + 12, h: L.boardY + L.boardH + L.bench.dropBelow - top }; },
 
     draw(app) {
       const g = R.g, cfg = Game.config, L = cfg.layout;
@@ -3280,7 +3286,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
     // まだ線がないとき: 左へなぞれることを、指と矢印で知らせる（指が板の上を左へ動いては、右に戻る）
     // 台の切れはしは、はじめて切るまで同じ手本を出す（切れない長さのときは出さない）
-    const w0 = bench ? Math.max(Game.rules.sum(s.bench), Game.rules.sum(s.bench2)) : r.w, tipCut = bench ? 'recut' : 'cut';
+    const w0 = bench ? Game.rules.sum(s.bench) + Game.rules.sum(s.bench2) : r.w, tipCut = bench ? 'recut' : 'cut';
     // まとめられる切れはしが台にあるときは、まとめる手本（右へなぞる）を先に出す
     const mergeTip = bench && s.stage.merge && tip(app, 'merge') && Game.rules.mergeOptions(s).some((k) => Game.rules.mergeable(s.bench.length, cfg.unit / s.bench[0], k));
     if (two && tip(app, 'align')) {
@@ -3309,21 +3315,20 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (d && d.kind === 'slash') { g.fillStyle = '#ffffff'; g.fillRect(Math.round(d.x), Math.round(d.y0), 1, Math.max(1, Math.round(d.y - d.y0))); }
   }
 
-  // そろえた直後（app.alignFx）: 上の段からできた切れはし（c0 枚目から）は、ザクッ の間はその場にいて、右へ寄ってから下りてくる
+  // そろえた直後（app.alignFx）: 上の段からできた切れはし（c0 枚目から）は、ザクッ の間はその場（上の段は 1 段目の終わりから並ぶので、横には動かない）にいて、下りてくる
   function alignPos(app, i, len) {
     const f = app.alignFx, AN = Game.config.anim, t = f ? app.time - f.t0 : 9;
     if (!f || t >= AN.align || i < f.c0) return { dx: 0, dy: 0 };
-    const k = t / AN.align, up = Game.config.layout.align.rowUp, ease = (u) => 1 - (1 - u) * (1 - u), far = f.c0 * f.len;
-    if (k < 0.4) return { dx: -far, dy: -up };
-    if (k < 0.75) return { dx: -Math.round(far * (1 - ease((k - 0.4) / 0.35))), dy: -up };
-    return { dx: 0, dy: -Math.round(up * (1 - ease((k - 0.75) / 0.25))) };
+    const k = t / AN.align, up = Game.config.layout.align.rowUp, ease = (u) => u * u;
+    if (k < 0.6) return { dx: 0, dy: -up };
+    return { dx: 0, dy: -Math.round(up * (1 - ease((k - 0.6) / 0.4))) };
   }
   // 2 段の台（設計書④ 4.1）: 段ごとの切れはし。そろえる数 N を選んでいる間は、1/N おきの点線を両方の段に通し、点線に乗らない境目を赤く
   function drawRows(g, app, r, th, bounce) {
     const cfg = Game.config, L = cfg.layout, AN = cfg.anim, s = app.rules, RU = Game.rules;
-    [s.bench, s.bench2].forEach((row, k) => { const y = R.rowY(s, k) + bounce; row.forEach((len, i) => wood(g, r.x + i * len, y, len, th, L.boardFront, (i + k) % 2 ? WOOD.piece2 : WOOD.piece)); });
+    [s.bench, s.bench2].forEach((row, k) => { const y = R.rowY(s, k) + bounce, x0 = r.x + R.rowX(s, k); row.forEach((len, i) => wood(g, x0 + i * len, y, len, th, L.boardFront, (i + k) % 2 ? WOOD.piece2 : WOOD.piece)); });
     if (s.cutN <= 1) return;
-    const n = s.cutN, u = cfg.unit / n, ext = Math.max(RU.sum(s.bench), RU.sum(s.bench2)), y0 = R.rowY(s, 1) - 2, y1 = R.rowY(s, 0) + L.boardH + 1;
+    const n = s.cutN, u = cfg.unit / n, ext = RU.sum(s.bench) + RU.sum(s.bench2), y0 = R.rowY(s, 1) - 2, y1 = R.rowY(s, 0) + L.boardH + 1;
     g.fillStyle = '#ffffff';
     for (let x = u; x < ext; x += u) for (let y = y0; y < y1; y += 2) g.fillRect(r.x + x, y, 1, 1);
     const nt = app.time - app.alignNoT, shake = nt < AN.alignNo ? Math.round(1.5 * Math.sin((nt / AN.alignNo) * Math.PI * 3)) : 0;
@@ -3334,9 +3339,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 2 段の台の札: 段ごとの合計の分数を、長いほうの段の右に。そろえる数を選んでいる間は、左上に「1/N に そろえる」（そろわないなら赤）
   function drawRowTags(g, app, r, hot) {
     const cfg = Game.config, V = cfg.view, s = app.rules, RU = Game.rules, hop = app.time - app.cutT < cfg.anim.tagHop ? -1 : 0;
-    const ext = Math.max(RU.sum(s.bench), RU.sum(s.bench2)); // 札は長いほうの段の右に縦に並べる（点線を隠さないように）
+    // 札は段ごとに、その段の終わりの右に（1 段目の札は 2 段目の下の空いた所。2 段目は 1 段目の終わりから並ぶので）
     [s.bench, s.bench2].forEach((row, k) => {
-      const n = row.length, dn = cfg.unit / row[0], fw = B.fracW(n, dn), tx = Math.min(r.x + ext + 3, V.w - fw - 7), ty = R.rowY(s, k) + 4 - Math.round((B.FRAC_H + 4) / 2) + hop;
+      const n = row.length, dn = cfg.unit / row[0], fw = B.fracW(n, dn), tx = Math.min(r.x + R.rowX(s, k) + RU.sum(row) + 3, V.w - fw - 7), ty = R.rowY(s, k) + 4 - Math.round((B.FRAC_H + 4) / 2) + hop;
       g.fillStyle = INK; g.fillRect(tx, ty, fw + 6, B.FRAC_H + 4);
       g.fillStyle = hot; g.fillRect(tx + 1, ty + 1, fw + 4, B.FRAC_H + 2);
       B.frac(g, n, dn, tx + 3, ty + 2, INK);
@@ -3411,15 +3416,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         g.fillStyle = '#b86f50'; g.fillRect(bx + 1, sy, bw - 2, 1);
         g.fillStyle = '#733e39'; g.fillRect(bx + 1, sy + 1, bw - 2, 1); g.fillRect(bx + 1, sy + 3, 1, by - sy - 3); g.fillRect(bx + bw - 2, sy + 3, 1, by - sy - 3);
       }
-      // 切れはしをつまんでいる間は、のせられる場所をうすく示す
-      if (d0 && d0.kind === 'piece' && !Game.rules.overlay(s)) {
-        // 2 種類目（align のステージ）は、上に重ねる段に
-        const row = !s.bench.length || s.bench[0] === d0.len ? 0 : s.stage.align && (!s.bench2.length || s.bench2[0] === d0.len) ? 1 : -1;
-        if (row >= 0) { g.fillStyle = 'rgba(254,231,97,' + (0.18 + 0.1 * pulse(app.time, 0.8)).toFixed(2) + ')'; g.fillRect(L.boardX + (row ? s.bench2 : s.bench).length * d0.len, R.rowY(s, row), d0.len, L.boardH); }
-      }
     }
     // 手元の板・台の切れはし（かざせないとき）
     if (!s.done && R.hasTarget(s) && !Game.rules.overlay(s) && !app.cutFx) drawBoard(g, app);
+    // 切れはしをつまんでいる間は、のせられる場所をうすく示す（台の札より上に。はみ出す赤が札に隠れないように）
+    if (d0 && d0.kind === 'piece' && s.stage.recut && !Game.rules.overlay(s)) {
+        // 2 種類目（align のステージ）は、上に重ねる段に
+        // 板 1 枚ぶんを超えるときは出さない。離せばのる所にいるときは濃く
+        const row = !s.bench.length || s.bench[0] === d0.len ? 0 : s.stage.align && (!s.bench2.length || s.bench2[0] === d0.len) ? 1 : -1;
+        const room = Game.rules.sum(s.bench) + Game.rules.sum(s.bench2) + d0.len <= cfg.unit, over = R.overBench(s, d0);
+        // 入らないときは、台の端からはみ出す所に赤くうすく（2 段を合わせて板 1 枚ぶんまで）
+        const sx = L.boardX + R.rowX(s, row) + (row ? s.bench2 : s.bench).length * d0.len;
+        if (row >= 0) { g.fillStyle = (room ? 'rgba(254,231,97,' : 'rgba(228,59,68,') + ((over ? 0.45 : 0.18) + 0.1 * pulse(app.time, 0.8)).toFixed(2) + ')'; g.fillRect(sx, R.rowY(s, row), d0.len, L.boardH); }
+      }
 
     // 切れはし（つまんでいる 1 枚は山から抜いて描く。切った直後に飛んでくる分は、着くまで数えない）
     const d = app.drag, c = app.cutFx, th = L.boardH - L.boardFront;
@@ -3445,7 +3454,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (s.stage.align && !s.done && !Game.rules.overlay(s) && s.bench.length && !s.bench2.length && s.bridge.length === 0 && tip(app, 'align')) {
       const gb = R.groups(s.hand.pieces).find((q) => q.len !== s.bench[0] && cfg.cuts.includes(cfg.unit / q.len));
       if (gb) {
-        fingerMove(g, app, gb.x + Math.round(gb.w / 2) - 4, gb.y + 2, L.boardX + Math.round(gb.w / 2) - 4, R.rowY(s, 1) - 2);
+        fingerMove(g, app, gb.x + Math.round(gb.w / 2) - 4, gb.y + 2, L.boardX + R.rowX(s, 1) + Math.round(gb.w / 2) - 4, R.rowY(s, 1) - 2);
         center(g, lt('demo.align1'), L.pieces.y + 34, '#ffffff');
       }
     }
@@ -4047,7 +4056,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (R.hasTarget(s)) {
       const b = R.boardRect(s);
       // 台の切れはしは、上・下にも広くつまめる（細かく切ると小さいので。左の端は画面の端まで）
-      const pick = s.bench.length > 0 && x >= -R.fx && x < b.x + Math.max(RU.sum(s.bench), RU.sum(s.bench2)) + 4;
+      const pick = s.bench.length > 0 && x >= -R.fx && x < b.x + RU.sum(s.bench) + RU.sum(s.bench2) + 4;
       // 2 段のとき: 段の境目より上なら上の段（2 種類目）をつまむ
       const row = s.bench2.length && y < L.boardY - Math.round(L.align.rowUp / 2) + 2 ? 1 : 0;
       if ((x >= b.x - 4 || pick) && x < b.x + b.w + 4) {
@@ -4105,12 +4114,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 谷の側（手持ちの場所より上）で離したら置く。手元で離したら手持ちのまま
     // 切る台の上で離したら台にのせる（置き場から少しでも上へ動かしたとき。その場のタップではのらない）
     else if (d.kind === 'piece') {
-      if (d.y - L.dragLift < L.trayY) {
+      // 台のあるステージでは、置き場の上の端より dropAbove 上までは台へ（上の段が置き場の上の端に近いので）
+      if (d.y - L.dragLift < L.trayY - (s.stage.recut ? L.bench.dropAbove : 0)) {
         // 分かれ道: 離した所に近いほうの橋へ置く（選んでいない道なら、探検家がそちらへ移ってから置く）
         if (RU.fork(s)) { const r = d.y - L.dragLift < L.deckY + (L.forkDy[0] + L.forkDy[1]) / 2 ? 0 : 1; if (r !== s.route) dispatch(RU.route(s, r)); }
         dispatch(RU.place(s, d.len));
       }
-      else if (s.stage.recut && d.y0 - d.y >= L.bench.pickUp && inside(R.benchDrop(), d.x, d.y - L.dragLift)) dispatch(RU.toBench(s, d.len));
+      else if (R.overBench(s, d)) dispatch(RU.toBench(s, d.len));
     }
   }
 
