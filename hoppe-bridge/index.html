@@ -52,6 +52,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       mapY: 17,                 // 道の地図（残りの谷の小さな絵）
       select: { x: 6, y: 53, w: 59, h: 44, gapX: 5, gapY: 6, cols: 2, sound: { x: 119, y: 2, w: 14, h: 13 }, haptics: { x: 103, y: 2, w: 14, h: 13 }, story: { x: 2, y: 2, w: 36, h: 13 }, prev: { x: 24, y: 16, w: 11, h: 13 }, next: { x: 100, y: 16, w: 11, h: 13 } }, // ステージ選びの札の並び
       dragLift: 14,             // つまんだ切れはしを、指よりこれだけ上に描く
+      swipe: 20,                // ステージ選び: これだけ横に動かして離したら、エリアのページを移る
+      tapSlop: 3,               // 切れはしをこれより動かさずに離したら「タップ」（1 枚を橋へ送る）
       slash: { reach: 20, min: 6, slop: 3 }, // 上から下へ板を横切るスワイプ: 板の上これだけの範囲から始められる／これだけ下へ動いて板の下へ抜けたら切る／縦か横かを決めるまでの遊び
       pieceSlop: 8,             // 切れはしをつまめる、絵の外の余裕（いちばん近い山を選ぶ）
       ham: { w: 50, h: 20, pull: 9 }, // わたる の引き始めを受ける範囲（画面の左端から探検家の前まで。端のジェスチャーを避けて前から引ける）と、右へこれだけ引いたら わたる
@@ -162,6 +164,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       slash: 0.12,              // 切った線が光る
       cutHop: 0.16, cutDrop: 0.2, // 切れはしが離れて跳ねる秒、手持ちの山へ落ちる秒
       sink: 0.08,               // 置いた切れはしが 1 ドット沈む秒
+      fly: 0.16,                // タップで送った切れはしが、橋の置き場所へ飛んでいく秒
       seedFly: 0.3,             // たねがほっぺへ飛ぶ秒
       clearWait: 0.7, gemEvery: 0.35, // クリア: たねを吐き出してから札が出るまで、宝石を 1 つ数える間
       back: 0.35,               // しれっと戻る
@@ -2962,6 +2965,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       drawDemo(g, app);
       g.restore();
 
+      // タップで送った切れはし: 元の場所から橋の置き場所へ、少し弧を描いて飛ぶ
+      drawFlies(g, app);
       // つまんでいる切れはし（指より上に描く）
       const d = app.drag;
       if (d && d.kind === 'piece') wood(g, Math.round(d.x - d.len / 2), Math.round(d.y - L.dragLift), d.len, L.boardH - L.boardFront, L.boardFront, WOOD.held);
@@ -2976,6 +2981,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const sameMsg = (app) => app.time - app.sameT < Game.config.anim.sameMsg; // 違う長さで戻された直後
   const center = (g, str, y, color) => B.text(g, str, Math.round((Game.config.view.w - B.textW(str)) / 2), y, color, INK);
   // ゆっくり明るくなったり暗くなったりする 0〜1（速い点滅は使わない）
+  const flying = (app, i) => !!app.flies && app.flies.some((f) => f.i === i && app.time - f.t0 < Game.config.anim.fly);
+  function drawFlies(g, app) {
+    const L = Game.config.layout, D = Game.config.anim.fly, s = app.rules;
+    if (!app.flies || !app.flies.length) return;
+    app.flies = app.flies.filter((f) => app.time - f.t0 < D && f.i < s.bridge.length && s.bridge[f.i] === f.len);
+    if (app.anim) return;
+    const rs = R.bridgeRects(s.bridge, R.routeDy(s));
+    for (const f of app.flies) {
+      const r = rs[f.i], k = Math.min(1, (app.time - f.t0) / D), u = 1 - (1 - k) * (1 - k);
+      const x = f.x0 + (r.x - f.x0) * u, y = f.y0 + (r.y - f.y0) * u - Math.round(10 * Math.sin(Math.PI * k));
+      wood(g, Math.round(x), Math.round(y), f.len, L.boardH - L.boardFront, L.boardFront, WOOD.held);
+    }
+  }
   const pulse = (t, sec = 1.2) => 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / sec);
 
   // 手本（指の絵）を出すか: その操作をまだ一度もしていない間だけ
@@ -3089,6 +3107,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const bridge = a && a.bridge ? a.bridge : s.bridge, dy = app.fx ? app.fx.bridgeDy() : 0;
     const sink = app.time - app.placeT < cfg.anim.sink ? 1 : 0;
     for (const r of R.bridgeRects(bridge, 0)) {
+      if (!a && flying(app, r.i)) continue; // タップで送った切れはしは、飛んでいる間は着いた所に描かない
       const over = gap && r.x + r.w > L.gapX + len && !foggy(app); // 谷からはみ出して、右の踏み板に乗り上げている（霧の中では見せない。渡るまでわからない）
       const last = r.i === bridge.length - 1;
       wood(g, r.x, r.y - (over ? 2 : 0) + (dy && r.i % 2 === 0 ? dy : 0) + (last && sink && !a ? 1 : 0), r.w, T, F, r.i % 2 ? WOOD.piece2 : WOOD.piece, !over, r.i > 0);
@@ -3859,7 +3878,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // さいしょから（数字は変えない）
   function start() {
     app.rules = RU.start(structuredClone(app.stage));
-    app.mode = 'play'; app.menu = false; app.result = null; app.reward = null; app.rewards = []; app.anim = null; app.drag = null; app.cutFx = null; app.demo = null; app.mergeFx = null; app.mergeNoT = -9; app.limitT = -9; app.alignFx = null; app.alignNoT = -9; app.sameT = -9;
+    app.mode = 'play'; app.menu = false; app.result = null; app.reward = null; app.rewards = []; app.anim = null; app.drag = null; app.cutFx = null; app.demo = null; app.mergeFx = null; app.mergeNoT = -9; app.limitT = -9; app.alignFx = null; app.alignNoT = -9; app.sameT = -9; app.flies = [];
     if (app.fx) app.fx.clear();
     Object.assign(app.ham, { x: HOME, y: 0, pose: 'idle', visible: true, bubble: null, skull: false });
   }
@@ -4017,11 +4036,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // ボタン（押したところと離したところが同じボタンなら押したことにする）
     if (e.type === 'down') {
       app.drag = null;
+      app.swipe = app.mode === 'select' && !app.menu ? { x0: x, y0: y } : null; // ステージ選び: 横にスワイプしてエリアのページを移る
       if (!app.anim || app.menu) for (const b of R.buttons(app)) if (inside(b, x, y, 2)) { app.drag = { kind: 'btn', id: b.id }; return; }
     }
     if (app.mode !== 'play' || app.menu) {
       const d0 = app.drag;
       if (e.type === 'up' || e.type === 'cancel') app.drag = null;
+      const sw = app.swipe;
+      if (e.type === 'up' && sw) {
+        app.swipe = null;
+        const dx = x - sw.x0, dy = y - sw.y0;
+        if (Math.abs(dx) >= L.swipe && Math.abs(dx) > Math.abs(dy) * 1.5) { const b = R.buttons(app).find((q) => q.id === (dx < 0 ? 'areaNext' : 'areaPrev')); if (b) press(b); return; } // 左へ＝次のエリア
+      }
       if (e.type === 'up' && d0 && d0.kind === 'btn') { const b = R.buttons(app).find((b) => b.id === d0.id); if (b && inside(b, x, y, 4)) press(b); }
       return;
     }
@@ -4038,7 +4064,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         const dd = Math.hypot(Math.max(gr.x - x, 0, x - (gr.x + w)), Math.max(gr.y - y, 0, y - (gr.y + h)));
         if (dd <= L.pieceSlop && dd < bd) { bd = dd; best = gr; }
       }
-      if (best && (!walking || s.stage.recut)) { app.drag = { kind: 'piece', len: best.len, x, y, y0: y }; return; }
+      if (best && (!walking || s.stage.recut)) { app.drag = { kind: 'piece', len: best.len, x, y, x0: x, y0: y, from: best }; return; }
       if (walking) { prepDown(s, x, y); if (!app.drag) skipAnim(); return; }
       // 橋の上の切れはしをつまむ: いったん手持ちに戻して、そのまま指についてくる
       for (const r of R.bridgeRects(s.bridge, R.routeDy(s))) if (inside({ x: r.x, y: r.y - 4, w: r.w, h: r.h + 10 }, x, y)) { dispatch(RU.take(s, r.i)); app.drag = { kind: 'piece', len: r.len, x, y, y0: Infinity }; return; }
@@ -4113,6 +4139,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (d.kind === 'btn') { const b = R.buttons(app).find((b) => b.id === d.id); if (b && inside(b, x, y, 4)) press(b); }
     // 谷の側（手持ちの場所より上）で離したら置く。手元で離したら手持ちのまま
     // 切る台の上で離したら台にのせる（置き場から少しでも上へ動かしたとき。その場のタップではのらない）
+    else if (d.kind === 'piece' && d.from && Math.hypot(x - d.x0, y - d.y0) < L.tapSlop) send(s, d.len, d.from, false, 0); // その場のタップ: 1 枚を橋へ送る
+    else if (d.kind === 'board' && d.pick) { const r = Game.render.benchRects(s).find((q) => inside(q, x, y, 2)); if (r) send(s, r.len, r, true, r.row); } // 台の切れはしのタップも同じ
     else if (d.kind === 'piece') {
       // 台のあるステージでは、置き場の上の端より dropAbove 上までは台へ（上の段が置き場の上の端に近いので）
       if (d.y - L.dragLift < L.trayY - (s.stage.recut ? L.bench.dropAbove : 0)) {
@@ -4122,6 +4150,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
       else if (R.overBench(s, d)) dispatch(RU.toBench(s, d.len));
     }
+  }
+
+  // タップで送る: 1 枚を橋の次の場所へ（置けたら、元の場所から飛んでいく絵）
+  function send(s, len, from, bench, row) {
+    const ev = RU.place(s, len, cfg, bench, row), p = ev.find((e) => e.type === 'place');
+    if (p) app.flies.push({ i: p.i, len, x0: from.x, y0: from.y, t0: app.time });
+    dispatch(ev);
   }
 
   // ボタンを押した
