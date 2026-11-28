@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOPPE CLOCK 振動の遅れを測る</title>
+<style>
+body { margin: 0; padding: 12px; background: #262b44; color: #c0cbdc; font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 17px; margin: 0 0 4px; color: #fff; }
+h2 { font-size: 16px; margin: 0 0 6px; color: #fee761; }
+p { margin: 4px 0 10px; font-size: 13px; }
+section { background: #3a4466; border-radius: 10px; padding: 10px; margin: 0 0 12px; }
+button { display: block; width: 100%; margin: 0 0 8px; padding: 12px; border: 0; border-radius: 8px; background: #feae34; color: #181425; font: bold 16px system-ui; }
+button:disabled { background: #5a6988; color: #262b44; }
+pre { margin: 6px 0 0; padding: 8px; background: #181425; border-radius: 8px; font: 12px/1.45 monospace; white-space: pre-wrap; word-break: break-all; color: #c0cbdc; }
+canvas { width: 100%; height: 90px; background: #181425; border-radius: 8px; display: block; margin-top: 6px; }
+.big { font-size: 20px; color: #fee761; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>HOPPE CLOCK 振動の遅れを測る</h1>
+<p>スマホを机の上に置き、触らずに測ります。音は大きめに。測り終えたら、いちばん下の「けっか をコピー」で送ってください。</p>
+<section>
+  <h2>この端末</h2>
+  <pre id="env">—</pre>
+</section>
+<section>
+  <h2>A 加速度センサーで、振動の始まりを測る</h2>
+  <p>振動を 12 回出し、端末が震え始めるまでの時間を、加速度の揺れから拾います（センサーは 1 秒に 60 回ほどしか測れないので、1 回ごとに ±16ms ほどずれます。回数のまん中の値を見ます）。短い振動（15・30・60ms）がどれだけ揺れるかも見ます。</p>
+  <button id="goA">A を測る（約 25 秒）</button>
+  <canvas id="cvA" width="600" height="90"></canvas>
+  <pre id="outA">—</pre>
+</section>
+<section>
+  <h2>B マイクで、音と振動のずれを測る</h2>
+  <p>振動のブーンという音と、0.3 秒あとに予約した「カチ」を、同じ録音の中で拾います。録音の遅れは両方に同じだけかかるので、音と振動のずれだけが残ります（マイクの許可を求めます）。</p>
+  <button id="goB">B を測る（約 12 秒）</button>
+  <canvas id="cvB" width="600" height="90"></canvas>
+  <pre id="outB">—</pre>
+</section>
+<section>
+  <h2>けっか</h2>
+  <div class="big" id="sum">—</div>
+  <button id="copy">けっか をコピー</button>
+</section>
+<script>
+// 数字は全部ここ。設計書: docs/specs/2026-11-18-hoppe-clock-rebuild-design.md（作り直し）
+// 時刻は 5 分 = 1 の整数（1 時間 = 12）。ルールの数字はどれも仮で、自動の手（dev/measure.mjs）と実機で決める
+(function () {
+  const Game = (window.Game = window.Game || {});
+
+  Game.config = {
+    view: { w: 135, h: 240 },   // 遊ぶ窓（ドット）。縦持ち専用
+
+    // 画面の置き場所（ドット）。render が返す置き場所と、main の当たりは同じもの
+    layout: {
+      top: 2,                                      // ランの部屋の四角・持ち帰った数／ほしい たからの行
+      cheek: { x: 26, y: 13, s: 11, gap: 2 },      // ほっぺの枠
+      info: 28,                                    // 見通し・知らせの行（2 行まで）
+      dial: [58, 184],                             // ここで札を離すと出す（縦の範囲）
+      hand: { y: 188, w: 30, h: 50, gap: 4 },      // 手札
+      panel: { x: 4, y: 52, w: 127, h: 184 },      // 選ぶ・店・終わりの板
+      btn: { h: 15 },
+      // 盤の上の 2 つのボタン（知らせの行と床の間。床に重ねない）
+      deckBtn: { x: 2, y: 47, w: 36, h: 13 },      // 遊んでいる最中に、のこりの山札と捨て札を見る（左上）
+      restBtn: { x: 97, y: 47, w: 36, h: 13 },     // ひとやすみ（タイトルへ。ランは残る。右上）
+      // タイトル: 名前、つづきから、段の行（段の名前・ボタン・その下に記録）、設定、確かめの板
+      title: { wall: 54, name: 5, resume: 58, levels: 88, row: 30, x: 36, set: 216, confirm: { x: 10, y: 100, w: 115, h: 56 } },
+      intro: { x: 6, y: 48, w: 123, h: 146, art: 72 },   // 段 0 の部屋の始めの説明の札（あそびかたも同じ）。art: 動く絵の高さ
+      wall: 46,                                    // 上の帯（壁）の高さ。その下は石畳の床
+      // おはなし: 絵の高さ、文の 1 行め・行の間、枚数の点、とばす
+      story: { art: 150, text: 160, line: 13, dots: 226, skip: { x: 99, y: 3, w: 33, h: 13 } },
+    },
+
+    // 演出の間（秒）。出来事を 1 つずつ映す
+    // おはなし: 1 字の秒、めくったときの暗い間、章の変わり目の絵（「2かいへ」）を出す秒と、タップで閉じられるまでの秒
+    story: { char: 0.055, cut: 0.12, climb: 2.8, climbMin: 0.6, endMin: 1.2 },   // endMin: 結末の絵をタップで閉じられるまでの秒
+    play: { tip: 1.6, tipShow: 4, step: 0.08, pick: 0.1, trap: 0.32, leap: 0.15, pass: 0.3, bank: 0.55, door: 0.9, seed: 0.25, flush: 0.25, draw: 0.12, roomEnd: 0.9, room: 0.5, msg: 1.6 },
+
+    // 1 つの部屋
+    room: {
+      cap: 5,                   // ほっぺに入る宝の数
+      grow: 1,                  // 12 を止まらずに通るたびに、ほっぺの宝の価値が増える量（1 → 2 → 3…）
+      trapStop: 2,              // 起きている罠に止まると落とす宝の数（通り過ぎると 1 つ）。短い札ほど罠に止まりやすい
+    },
+
+    // 札。どの札も長針を n ます進める（時間が札のコスト）。強い効果ほど大きく進む。同じ効果でも n の違う札がある
+    // 12 に合わせる専用の札（ちょうど）は置かない。12 に戻る難しさが核で、合わせる役は長さの違う札が持つ
+    // kind: go（すすむ。効果なし。最初の山札の札）/ jump（とびこえ。この動きの間は罠を跳ぶ）/
+    //       seed（たね。動く前に、長針の先の近い空きますから x 個の宝を植える。この動きで届けば拾える）/ gulp（おおぐち。この動きの間は、ほっぺの上限をこえてつめこめ、拾った宝は価値 2）/
+    //       shine（みがく。進む前に、ほっぺの宝を価値の小さい順に x 個 1 段育てる）
+    // 長さを損得にしない（実機 4 回めの感想）: 同じ効果なら短い札ほど得（細かく合わせられ、出す回数も増える）なので、長い札ほど効果を多くし、
+    // 効果の強さ（x）ごとの組で強さがそろうように測って決めた（設計書 2.4）。札選びでは、同じ種類・同じ x の長さの並びを見せる
+    // おおぐちととびこえは x がなく、長さで強さがほとんど変わらないので 1 組（おおぐち 20 ぷんだけ飛びぬけて強かったので置かない）
+    cards: {
+      go1: { kind: 'go', n: 1 }, go2: { kind: 'go', n: 2 }, go3: { kind: 'go', n: 3 },
+      jump1: { kind: 'jump', n: 1 }, jump2: { kind: 'jump', n: 2 }, jump3: { kind: 'jump', n: 3 }, jump4: { kind: 'jump', n: 4 },
+      seed1: { kind: 'seed', n: 1, x: 1 }, seed2: { kind: 'seed', n: 2, x: 1 }, seed3: { kind: 'seed', n: 3, x: 2 }, seed4: { kind: 'seed', n: 4, x: 2 },
+      gulp1: { kind: 'gulp', n: 1 }, gulp2: { kind: 'gulp', n: 2 }, gulp3: { kind: 'gulp', n: 3 }, gulp5: { kind: 'gulp', n: 5 }, gulp6: { kind: 'gulp', n: 6 }, gulp7: { kind: 'gulp', n: 7 },
+      shine1: { kind: 'shine', n: 1, x: 1 }, shine2: { kind: 'shine', n: 2, x: 1 }, shine3: { kind: 'shine', n: 3, x: 2 }, shine4: { kind: 'shine', n: 4, x: 2 }, shine5: { kind: 'shine', n: 5, x: 3 }, shine6: { kind: 'shine', n: 6, x: 3 },
+    },
+
+    // ラン
+    run: {
+      hand: 3,                  // 手札の枚数
+      offer: 3,                 // 部屋のあとに選べる札の枚数
+      minDeck: 6,               // 店で抜いても、これより少なくはならない
+      carry: 12,                // 早く出たとき、次の部屋へ持ち越せる時間の上限（5 分 = 1）
+      // 最初の山札（効果のない「すすむ」が中心。抜きたい札）
+      deck: ['go1', 'go1', 'go2', 'go2', 'go2', 'go2', 'go3', 'go3', 'seed4', 'jump3'],
+      // 部屋のあと・店で出る札の出やすさ（すすむは出ない）
+      // 種類ごとの合計をそろえる（どの種類も同じくらい出る）
+      weights: {
+        jump1: 3, jump2: 3, jump3: 3, jump4: 3, seed1: 3, seed2: 3, seed3: 3, seed4: 3,
+        gulp1: 2, gulp2: 2, gulp3: 2, gulp5: 2, gulp6: 2, gulp7: 2, shine1: 2, shine2: 2, shine3: 2, shine4: 2, shine5: 2, shine6: 2,
+      },
+    },
+
+    // 部屋の型（章ごと）。gems: 宝の数、traps: 罠の数、hours: 基本の持ち時間（時間）、trap: 罠の帯の長さ（5 分 = 1）、quota: ほしい たから（持ち帰る目標の数。1 部屋でも届かなければ終わり）
+    // 章の最後は大きな部屋（罠の帯が長い）。1 回のミスで終わるので、自動の手で部屋ごとに 9 割前後そろう数にした。ますは入口のほかに 11 なので gems + traps は 11 まで
+    // 宝はほっぺ（5）より少し多いだけ。1 周で取りきってすぐ出る手が強くなりすぎないように（宝が 8 だと、選ばず早く出る手でも勝てた）
+    rooms: [
+      [
+        { gems: 6, traps: 1, hours: 3, trap: 12, quota: 6 },
+        { gems: 6, traps: 2, hours: 3, trap: 12, quota: 8 },
+        { gems: 6, traps: 2, hours: 3, trap: 12, quota: 10 },
+        { gems: 6, traps: 3, hours: 3, trap: 15, quota: 11 },
+      ],
+      [
+        { gems: 6, traps: 2, hours: 3, trap: 12, quota: 13 },
+        { gems: 6, traps: 3, hours: 3, trap: 12, quota: 15 },
+        { gems: 6, traps: 3, hours: 3, trap: 15, quota: 17 },
+        { gems: 6, traps: 3, hours: 3, trap: 15, quota: 19 },
+      ],
+      [
+        { gems: 6, traps: 3, hours: 3, trap: 15, quota: 19 },
+        { gems: 6, traps: 3, hours: 3, trap: 15, quota: 20 },
+        { gems: 6, traps: 3, hours: 3, trap: 18, quota: 22 },
+        { gems: 6, traps: 3, hours: 3, trap: 18, quota: 23 },
+      ],
+    ],
+
+    // 段。段 0 は短い導入（決まった山札、札選びと店なし。部屋ごとに物が増える）。段 1 から上は rooms を使い、ほしい たからと罠の帯だけ厳しくする
+    levels: [
+      {
+        intro: true,
+        deck: ['go1', 'go2', 'go2', 'go2', 'go3', 'go3', 'go3', 'jump3'],
+        rooms: [[
+          { gems: 5, traps: 0, hours: 3, trap: 0, quota: 3 },    // 宝だけ（運ぶ、拾う、12 で持ち帰る）
+          { gems: 4, traps: 0, hours: 3, trap: 0, quota: 5 },    // 12 を通ると育つ
+          { gems: 5, traps: 2, hours: 3, trap: 12, quota: 5 },   // 罠と罠の帯、とびこえ
+        ]],
+      },
+      { quota: 1.04, trap: 0 },   // 止まった罠 2 倍（2026-11-21）で合わせ直した倍率。四捨五入で段ごとの効き方が飛ぶので、段 2 は段 1 より小さい
+      { quota: 1.03, trap: 2 },
+      { quota: 1.06, trap: 3 },
+    ],
+
+    // やさしく（段 1 から上の切り替え）: 手札、ほしい たからの倍率、罠の帯を短く（5 分 = 1）
+    easy: { hand: 4, quota: 0.85, trap: -3 },
+
+    // 章の間の店。お金 = 部屋ごとの、ほしい たからを超えて持ち帰った分
+    shop: { remove: 3, removeStep: 2, cap: 5, capStep: 3, card: 3, offer: 3 },
+
+    // 評価（得点 = 持ち帰った合計）。どの段でも同じ線（段 1 の考えて選ぶ手で、育てる遊び方のクリアのうち金が 4〜5 割、すぐ持ち帰る遊び方ではまれ）
+    rank: { silver: 265, gold: 300 },
+
+    // 保存のキー。version はランと記録の形の版（ルールの形を変えたら上げる。版の違う途中のランは捨てる）
+    // old: 前の版（編 1・編 2）の記録と手本。起動のたびに消す（settings は形が同じなので引き継ぐ。前の版の run は形が違うので、読めずに消える）
+    save: { settings: 'hoppe-clock.settings', records: 'hoppe-clock.records', run: 'hoppe-clock.run', seen: 'hoppe-clock.seen', version: 1, old: ['hoppe-clock.progress', 'hoppe-clock.tips'] },
+
+    // 空の色（使った枚数 / N の割合ごと）と夜
+    sky: { keys: [[0, '#a5dcf7'], [0.4, '#3fa2e0'], [0.6, '#8fc7e8'], [0.8, '#f4a259'], [1, '#b55088']], night: '#181425', nightDim: 0.6 },
+
+    // 演出の秒数（ルールは一瞬で進む。針が回る・夜になるは main が持つ）
+    anim: {
+      tick: 0.07, tickHour: 0.035,  // 5 分ぶん針が進む秒（「1 じかん」の札は速く刻む）
+      bounceWait: 0.18, back: 0.3,  // 弾かれて止まる間、元の位置へ戻る秒
+      take: 0.3,                    // ピタッ で止まる
+      leverWait: 0.32,              // レバーを倒してから、針が動き出すまでの 1 拍
+      leverBack: 0.25,              // レバーが戻る秒
+      door: 1.5,                    // 扉がゆっくり開く秒（鍵のステージ）
+      night: 1.8, dusk: 0.6, ghostWait: 0.85,  // ghostWait: お化けが出てから、倒れるまでの 1 拍（暗くなる秒を含む）
+             // 夜のあいだ、暗くなる・明るくなる秒
+      name: 1.6,                    // 止まったあと、時刻の名前を出す秒
+      demo: 1.8,                    // 手本の指が 1 回動く秒
+      clearWait: 0.6, gemEvery: 0.35, // クリア: 札が出るまで、ごほうびを 1 つ数える間
+    },
+
+    // 音。効果音は部品（k: tone / noise / click / knock）の重ね。数字は dev/sounds.html で聞いて決める
+    audio: {
+      enabled: true, volume: 0.5,
+      keepAlive: { hz: 40, vol: 0.004 }, // 出力を休ませないための、聞こえない低い音（無音が続くと短い音の頭が欠ける）
+      level: { jump: 1.2, ghost: 1, tick: 1.45, hour: 1, door: 1, put: 0.9, lever: 1.4, fit: 1.1, gatsun: 2, back: 0.65, night: 0.8, dawn: 1.2, clear: 1, gem: 1.1, deny: 3.2 },
+      sfx: {
+        // カチ（針が 5 分進む。札の中で少しずつ高く）
+        tick: [{ k: 'click', noiseHz: 3200, q: 1.2, noiseMs: 8, noiseVol: 0.6, toneHz: 1300, toneMs: 20, toneVol: 0.14, stepUp: 1.03 }],
+        // ポン（長針が 1 周して、短針が数字 1 つぶん動ききった合図。何かに当たった音に聞こえないよう、やわらかい音にする）
+        hour: [{ k: 'tone', f: 392, type: 'sine', vol: 0.12, a: 0.004, dec: 0.16 }, { k: 'tone', f: 196, type: 'triangle', vol: 0.1, a: 0.004, dec: 0.22 }],
+        // コトン（札を並べる。大きい札ほど低い）
+        put: [{ k: 'knock', baseHz: 520, r2: 2.76, r3: 5.4, dec: 0.08, vol: 0.4, noiseHz: 1800, noiseMs: 12, noiseVol: 0.3 }],
+        // ガチャ（レバー）
+        lever: [{ k: 'noise', f: 1400, q: 1.5, vol: 0.4, dec: 0.04 }, { k: 'tone', f: 220, type: 'square', vol: 0.12, dec: 0.07, slide: 0.6 }, { k: 'noise', f: 2600, q: 2, vol: 0.25, dec: 0.03, delay: 0.09 }],
+        // ピタッ（宝を取る）
+        fit: [{ k: 'tone', f: 1568, type: 'triangle', vol: 0.14, dec: 0.09 }, { k: 'tone', f: 2093, type: 'triangle', vol: 0.12, dec: 0.16, delay: 0.05 }, { k: 'noise', f: 5000, vol: 0.06, dec: 0.03 }],
+        // ガツン（罠・壁に弾かれる）
+        gatsun: [{ k: 'noise', f: 900, q: 1, vol: 0.5, dec: 0.07 }, { k: 'tone', f: 160, type: 'square', vol: 0.2, dec: 0.09, slide: 0.6 }],
+        // スッ（針が元の位置へ戻る）
+        back: [{ k: 'noise', f: 1279, q: 2.2, vol: 0.4, a: 0.1, dec: 0.41, sweep: 1.5 }, { k: 'tone', f: 620, type: 'triangle', vol: 0.05, a: 0.08, dec: 0.22, slide: 2.2 }],
+        // 夜（ねむくなる）
+        night: [{ k: 'tone', f: 392, type: 'triangle', vol: 0.12, a: 0.02, dec: 0.3 }, { k: 'tone', f: 330, type: 'triangle', vol: 0.12, a: 0.02, dec: 0.3, delay: 0.28 }, { k: 'tone', f: 262, type: 'triangle', vol: 0.12, a: 0.02, dec: 0.6, delay: 0.56 }],
+        // お化け（ひゃあ）
+        ghost: [{ k: 'tone', f: 740, type: 'sine', vol: 0.12, a: 0.03, dec: 0.5, slide: 0.45 }, { k: 'tone', f: 747, type: 'sine', vol: 0.08, a: 0.03, dec: 0.5, slide: 0.45, delay: 0.04 }],
+        // ピョン（ジャンプ）
+        jump: [{ k: 'tone', f: 520, type: 'triangle', vol: 0.13, a: 0.005, dec: 0.16, slide: 2 }],
+        // 朝
+        dawn: [{ k: 'tone', f: 523, type: 'triangle', vol: 0.1, dec: 0.1 }, { k: 'tone', f: 784, type: 'triangle', vol: 0.1, dec: 0.2, delay: 0.1 }],
+        // クリア
+        clear: [0, 4, 7, 12, 16].map((n, i) => ({ k: 'tone', f: 523.25 * Math.pow(2, n / 12), type: 'triangle', vol: 0.11, dec: 0.22, delay: 0.25 + i * 0.09 })),
+        // ゴゴ…ズン（石の扉が閉まる）。実機で曲に対して大きすぎ・大げさすぎ（11-27）→ 短く・小さく
+        door: [
+          { k: 'rumble', ms: 640, hz: 68, hzTo: 52, lowpass: 600, pulseHz: 8, depth: 0.5, vol: 0.12, gritHz: 600, gritVol: 0.09, hissHz: 2000, hissVol: 0.02, q: 0.9, rough: 0.5, roughHz: 40 },
+          { k: 'noise', f: 220, type: 'lowpass', vol: 0.3, dec: 0.18, delay: 0.66 },
+          { k: 'tone', f: 82, type: 'square', vol: 0.12, dec: 0.2, slide: 0.6, delay: 0.66 },
+        ],
+        // ごほうびを 1 つ数える（数えるごとに高く）
+        gem: [{ k: 'tone', f: 1319, type: 'triangle', vol: 0.13, dec: 0.1, up: 1.122 }, { k: 'tone', f: 1976, type: 'triangle', vol: 0.1, dec: 0.2, delay: 0.06, up: 1.122 }],
+        // これ以上並べられない
+        deny: [{ k: 'tone', f: 196, type: 'square', vol: 0.12, dec: 0.06 }],
+      },
+    },
+
+    // 曲（譜面は music.js の SONGS）。vol: 曲全体の大きさ（効果音より小さく。考えるじゃまにならないよう控えめ）、
+    // jingle: 節目の短い曲の大きさ（曲全体に対して）、fadeIn / fadeOut: 場面の曲の入れかえの秒、lookahead: 少し先まで予約する秒、
+    // bassLow: 低音をこれ（MIDI の番号）より下げない（小さいスピーカーで聞こえなくなる）
+    // jingleLate: 節目の曲の音を遅らせる秒（振動を先に始める。実機でランのクリアの振動が遅れて感じたため、test-timing.html の D）
+    music: { vol: 0.3, jingle: 1.6, fadeIn: 2, fadeOut: 1.2, lookahead: 0.15, bassLow: 45, jingleLate: { win: 0.12 } },
+
+    // 振動（navigator.vibrate の並び。ミリ秒。震える・止まる・震える…）。実機の手触りで直す
+    // cut の型は、前の振動を打ち切って出す（ほかは前の振動が終わってから minGap あける）
+    // 音の始まりに合わせる: 操作の音はすぐ鳴るので、振動もすぐ。少し遅れて鳴る音（クリアは 0.25 秒後から 5 音、夜は 0.28 秒おきに 3 音、扉の「ズン」は 0.66 秒後）は、
+    // 型の頭に [0, 待ち] を入れて、振動も同じだけ遅らせる（BRIDGE の「がっしり！」「ごほうび」と同じやり方）
+    haptics: {
+      enabled: true,
+      minGap: 40,
+      cut: ['hit', 'door', 'clear', 'over', 'win', 'bounce'],
+      click: [5],                            // カチ（針が刻む）
+      hour: [12],                            // 長針が 1 周した合図
+      place: [15],                           // コトン（札を並べる）。振動をオンにしたときの確かめにも
+      take: [8],                             // 並べた札を戻す
+      deny: [25],                            // 置けない・引けない
+      lever: [22],                           // ガチャ
+      fit: [14],                             // ピタッ（宝を取る）
+      bounce: [45],                          // ガツン（罠・壁に弾かれる）
+      jump: [10],                            // ピョン
+      hit: [60, 40, 60],                     // ゴチン（針に当たる）
+      night: [30, 250, 25, 255, 35],         // 夜（下がっていく 3 音に合わせる）
+      // おしまいの曲（0.54 秒おきに下がる 5 音）に合わせて、軽くトン×5（失敗なので強くしない）
+      over: [12, 524, 12, 524, 12, 524, 12, 524, 25],
+      // ランのクリアのファンファーレ（8 分 0.18 秒。タタタ・ターン ×2、かけ上がり、さいごの長い音）に合わせる
+      // 最後ののばす音（1.4 秒）は、長く震えてから、間をあけた短いトンで消えていく
+      win: [15, 342, 15, 342, 15, 342, 40, 318, 15, 342, 15, 342, 15, 342, 40, 318, 15, 342, 15, 342, 15, 342, 40, 317, 500, 90, 60, 140, 40, 200, 25],
+      door: [20, 95, 20, 95, 20, 95, 20, 95, 20, 180, 40],   // ゴゴ…ズン（1 秒に 8 回の刻みが 0.6 秒、0.66 秒にズン）
+      clear: [0, 250, 20, 70, 20, 70, 20, 70, 20, 70, 45],   // クリア（0.25 秒待ってから、0.09 秒おきの 5 音に合わせる）
+      gem: [10],                             // ごほうびを 1 つ数える
+    },
+
+    // 文字盤（床）。真上から見た真円。半径はドット。中心は 1 ドット（直径は奇数）
+    dial: {
+      cx: 67, cy: 120,             // 床の上の端（cy - floorR）が盤の上のボタンより下になる位置
+      floorR: 59,               // 石の床
+      minR: 63,                 // 分の数字（5・10…55）の中心。床の外
+      tickR0: 54, tickR1: 57,   // 目盛り（5 分ごと。12・3・6・9 は内へ長い）
+      outR: 48,                 // 外の輪: 長針の先・長針の宝
+      pairR: 52,                // 対の印（内の輪の宝が「何分」かを示す小さな点）。外の輪のすぐ外
+      numR: 38,                 // 数字 1〜12 の中心
+      inR: 27,                  // 内の輪: 短針の先・短針の宝
+      zoneR0: 20, zoneR1: 33,   // 時ごとの色分けの帯
+      wallHalf: 4,              // 壁の帯の幅（内の輪の内と外へ）
+      longW: 1, shortW: 3,      // 針の太さ
+    },
+  };
+})();
+</script>
+<script>
+// 曲の譜面と、場面 → 曲 の決め方（音は鳴らさない。鳴らすのは audio.js）。HOPPE WALK の music.js の書き方を写したもの
+//   1 文字 = 8 分音符。lead の数字は、その曲の調（key）の五音音階の段（0 = 主音。5 で 1 オクターブ上）。'-' はのばす、'.' は休み、空白は読みやすさだけ
+//   bar: 1 小節の 8 分音符の数（8 = 4 拍子、6 = 3 拍子・8 分の 6）
+//   chords: 1 小節ごとの低音の段。bass: 1 小節の中の低音の型（R = その段、O = その 3 段上、'.' は休み）
+//   inst: 旋律の楽器（audio.js が音色を作る）: box（オルゴール）/ wood（木琴。のばす所は細かく打ち直す）/ flute（笛）/
+//         drop（しずく。こだまつき）/ steel（スチールドラム）/ horn（ラッパ）
+//   harm: 旋律に重ねるもう 1 つの音（段の差。-2 なら 2 段下）
+//   perc: 打楽器の型（1 文字 = 8 分音符、何小節分でもよい）: t（コツ。時計の振り子のような木の音）k（カッ。t より高い）
+//         h（シェーカー）H（強いシェーカー）b（やわらかい太鼓）j（鈴）c（シンバル）'.' は休み
+//   once: 1 回だけ鳴らす短い曲（節目）。鳴っている間は場面の曲を下げる
+//   曲どうしの違いは、調だけでなく楽器・拍子・打楽器で出す（WALK で、調だけでは子どもに違いが分からなかった）
+(function () {
+  const Game = (window.Game = window.Game || {});
+
+  const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
+  const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // 調 key（{ root, scale }）の d 段目の音（MIDI の番号）
+  function degree(key, d) {
+    const sc = SCALES[key.scale], n = sc.length, o = Math.floor(d / n), i = ((d % n) + n) % n;
+    return key.root + sc[i] + 12 * o;
+  }
+
+  const SONGS = {
+    // タイトルとおはなし: 懐中時計のオルゴール。3 拍子で、ゆっくり
+    title: {
+      key: { root: 72, scale: 'major' }, tempo: 104, bar: 6, inst: 'box', leadVol: 0.09, bassWave: 'sine', bassVol: 0.06,
+      lead: '4-2-0- 1-2-4- 5---4- 2----- 4-5-7- 5-4-2- 1-2-1- 0----- 2-4-5- 4-2-0- 1---2- 4----- 5-4-2- 1-2-4- 2---1- 0-----',
+      chords: [0, 3, 4, 0, 0, 3, 1, 0, 3, 0, 1, 4, 3, 0, 1, 0], bass: 'R.....', perc: '......',
+    },
+    // 1 かい: 木琴と、振り子のようなコツ・コツ。短調の五音で、遺跡をそっと探る
+    ch0: {
+      key: { root: 69, scale: 'minor' }, tempo: 92, bar: 8, inst: 'wood', leadVol: 0.08, bassWave: 'triangle', bassVol: 0.08,
+      lead: '0.2.3.4- 3.2.0... 1.2.4... 3....... 4.5.4.3. 2.3.4... 3.2.1.2. 0....... 2...3... 4-3-2... 1...2... 0....... 5.4.3.4. 2...3... 1.0.1.2. 0.......',
+      chords: [0, 3, 1, 0, 4, 3, 1, 0, 1, 3, 1, 0, 4, 1, 3, 0], bass: 'R...O...', perc: 't...k...',
+    },
+    // 2 かい: 笛の 8 分の 6。シェーカーで少し足どりが軽く
+    ch1: {
+      key: { root: 62, scale: 'major' }, tempo: 126, bar: 6, inst: 'flute', leadVol: 0.07, bassWave: 'triangle', bassVol: 0.08,
+      lead: '0-2-4- 5-4-2- 3---2- 0----- 2-4-5- 7-5-4- 3-2-1- 2----- 4-5-7- 8-7-5- 4---3- 2----- 3-2-1- 2-3-4- 1---0- 0-----',
+      chords: [0, 3, 1, 0, 4, 3, 1, 4, 0, 3, 1, 0, 3, 1, 4, 0], bass: 'R..O..', perc: 'h..h.h',
+    },
+    // 3 かい（いちばん上）: しずくとこだま。ゆっくりの太鼓で、少し張りつめた感じ
+    ch2: {
+      key: { root: 64, scale: 'minor' }, tempo: 80, bar: 8, inst: 'drop', echo: true, leadVol: 0.1, bassWave: 'sine', bassVol: 0.09,
+      lead: '4...3... 2...0... 1...2... 0....... 4...5... 7...5... 4...3... 2....... 5...4... 3...4... 2...1... 0....... 3...2... 1...2... 1...0... 0.......',
+      chords: [0, 1, 3, 0, 4, 3, 1, 4, 3, 1, 3, 0, 1, 4, 3, 0], bass: 'R.......', perc: 'b.....b. ........',
+    },
+    // おみせ: スチールドラムとはずむ低音（3・3・2）。ひと息つく明るい曲
+    shop: {
+      key: { root: 67, scale: 'major' }, tempo: 112, bar: 8, inst: 'steel', leadVol: 0.07, bassWave: 'triangle', bassVol: 0.09,
+      lead: '0.2.4.5- 4.2.0... 2.4.5.7- 5.4.2... 4.5.7.5. 4.2.1.2. 4.2.1.0. 0--.....',
+      chords: [0, 0, 1, 1, 3, 3, 4, 0], bass: 'R..O..R.', perc: 'b.hHb.hH',
+    },
+    // 節目: つぎの かいへ のぼる（「2かいへ」の絵のあいだ）
+    climb: {
+      once: true, key: { root: 60, scale: 'major' }, tempo: 150, bar: 8, inst: 'steel', leadVol: 0.1, bassWave: 'triangle', bassVol: 0.09,
+      lead: '0.2.4.5. 7-------',
+      chords: [3, 0], bass: 'R.......', perc: '........ j.......',
+    },
+    // 節目: ランのクリア（結末の絵）。ラッパのファンファーレ（タタタ・ターン を 2 回、かけ上がって、シンバル）
+    win: {
+      once: true, key: { root: 60, scale: 'major' }, tempo: 168, bar: 8, inst: 'horn', harm: -2, leadVol: 0.07, bassWave: 'triangle', bassVol: 0.1,
+      lead: '0.0.0.4- 2.2.2.5- 7.5.7.10- 12-------',
+      chords: [0, 4, 3, 0], bass: 'R.O.R.O.', perc: 'b.h.b.hH b.h.b.hH b.HHbHbH c..j....',
+    },
+    // 節目: おしまい（ほしい たからに届かなかった）。やさしく下がる
+    over: {
+      once: true, key: { root: 69, scale: 'minor' }, tempo: 112, bar: 8, inst: 'wood', leadVol: 0.09, bassWave: 'sine', bassVol: 0.08,
+      lead: '4.3.2.1. 0-------',
+      chords: [1, 0], bass: 'R.......', perc: '........',
+    },
+  };
+  // 譜面を字の列に（'10' のように 2 けたの段も 1 つの音。のばす '-' と休み '.' は 1 字）
+  function tokens(s) { return s.replace(/ /g, '').match(/\d+|[-.]/g) || []; }
+  function percs(s) { return (s || '.').replace(/ /g, '').split(''); }
+  for (const S of Object.values(SONGS)) { S.leadP = tokens(S.lead); S.percP = percs(S.perc); }
+  // 1 回だけの曲の長さ（秒）。いちばん長い音ののびまで
+  const length = (S) => (S.leadP.length * 60) / S.tempo / 2;
+
+  // いまの場面で流す曲（null は鳴らさない）。app は main の状態
+  function sceneSong(app) {
+    if (app.scene === 'title' || app.scene === 'story') return 'title';
+    const r = app.run;
+    if (!r || r.phase === 'over' || r.phase === 'win') return null;   // 結果の前後は節目の曲だけ
+    if (r.phase === 'shop') return 'shop';
+    return 'ch' + Math.max(0, Math.min(2, r.ch));
+  }
+
+  Game.music = { SCALES, midiHz, degree, tokens, SONGS, length, sceneSong };
+})();
+</script>
+<script>
+// Web Audio の合成音。ファイルは使わない。最初に触るまでは鳴らせない（ブラウザの制約）。
+// 音の出口（AudioContext）はページを開いたときに作っておき、最初の操作では「再開」だけをする（作るところから始めると、鳴り出すまでが遅い）。
+// タッチでは、指を離したときに初めて再開が許される。だから main は指を置いたとき・離したときの両方で unlock を呼ぶ
+// HOPPE BRIDGE の audio.js から写したもの（unlock / env / tone / noise と、次の部品）:
+//   click  … カチ: ごく短い雑音（帯域通過）＋短い三角波
+//   knock  … コトン・トン: 短い雑音の「叩き」＋木の棒の響き（倍音がきれいに並ばないいくつかの高さ。すぐ消える）
+//   rumble … ゴゴゴ: 石がずれる音。四角い波の低いうなり＋ざらついた雑音を、同じ刻みでうねらせる（石うすの録音を測り、まんがの音へ寄せた）
+// 効果音の作り（どの部品をどの数字で鳴らすか）は config.audio.sfx に置く。dev/sounds.html で聞いて決める
+// 曲（場面の曲と節目の短い曲）は HOPPE WALK から写した仕組みで鳴らす。譜面は music.js、大きさは config.music。dev/music.html で聞く
+(function () {
+  const Game = (window.Game = window.Game || {});
+
+  function create(cfg) {
+    let ac = null, master = null, out = null, noiseBuf = null, hidden = false;
+    // 再開が済むまでは鳴らさない（ためておくと、再開したときにまとめて鳴ってしまう）
+    const enabled = () => cfg.audio.enabled && ac && !hidden && ac.state === 'running';
+
+    function init() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (ac || !AC) return;
+      try {
+        ac = new AC({ latencyHint: 'interactive' });
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.ratio.value = 6;
+        master = ac.createGain();
+        master.gain.value = cfg.audio.volume;
+        master.connect(comp).connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        // 出力を起こしたままにする、聞こえない低い音。無音が続くと端末やイヤホンが出力を休ませ、
+        // 次の音の頭（0.1 秒ほど）が欠けて、カチ・コトンのような短い音が丸ごと消えるため
+        const K = cfg.audio.keepAlive;
+        if (K && K.vol > 0) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = K.hz; v.gain.value = K.vol; o.connect(v).connect(ac.destination); o.start(); }
+      } catch (e) { ac = null; }
+    }
+    function unlock() {
+      init();
+      return ac && !hidden && ac.state !== 'running' ? ac.resume() : Promise.resolve();
+    }
+    init();
+
+    function env(node, t, a, peak, dec) {
+      node.gain.setValueAtTime(0.0001, t);
+      node.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+      node.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    }
+    function tone(t, { f = 440, type = 'square', vol = 0.15, a = 0.003, dec = 0.1, slide = 0, up = 0 }, vars) {
+      if (up && vars && vars.step) f *= Math.pow(up, vars.step); // up: 段（vars.step）が 1 つ上がるごとの高さの倍率
+      const o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + a + dec);
+      env(v, t, a, vol, dec);
+      o.connect(v).connect(out);
+      o.start(t); o.stop(t + a + dec + 0.05);
+    }
+    function noiseSrc(t, dur) {
+      const src = ac.createBufferSource(); src.buffer = noiseBuf;
+      src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+      return src;
+    }
+    // a: 立ち上がりの秒（長くすると、ふわっと入る風のような音になる）
+    function noise(t, { vol = 0.2, a = 0.002, dec = 0.15, f = 2000, q = 1, type = 'bandpass', sweep = 0 }) {
+      const flt = ac.createBiquadFilter(); flt.type = type; flt.frequency.setValueAtTime(f, t); flt.Q.value = q;
+      if (sweep) flt.frequency.exponentialRampToValueAtTime(Math.max(30, f * sweep), t + a + dec);
+      const v = ac.createGain(); env(v, t, a, vol, dec);
+      noiseSrc(t, a + dec).connect(flt).connect(v).connect(out);
+    }
+
+    // カチ。step: 何回めの刻みか（段が上がるほど高い）
+    function click(t, p, vars) {
+      const k = Math.pow(p.stepUp, vars.step || 0);
+      noise(t, { vol: p.noiseVol, dec: p.noiseMs / 1000, f: p.noiseHz * k, q: p.q });
+      tone(t, { f: p.toneHz * k, type: 'triangle', vol: p.toneVol, a: 0.001, dec: p.toneMs / 1000 });
+    }
+    // 石と木の打音。pitch: 高さの倍率、gain: 大きさの倍率
+    function knock(t, p, vars) {
+      const gain = vars.gain == null ? 1 : vars.gain, base = p.baseHz * (vars.pitch || 1);
+      noise(t, { vol: p.noiseVol * gain, dec: p.noiseMs / 1000, f: p.noiseHz, q: 0.8 });
+      [[1, 1, 1], [p.r2, 0.45, 0.55], [p.r3, 0.2, 0.3]].forEach(([r, amp, d]) => {
+        if (base * r < 12000) tone(t, { f: base * r, type: 'sine', vol: p.vol * amp * gain, a: 0.001, dec: p.dec * d });
+      });
+    }
+
+    // 石がずれる音（ゴゴゴ）。石うすの録音（ウィキメディア・コモンズの WWS Quern-stones.ogg と Stone age mill.ogg）を測った形を土台にする
+    //   録音から: 低いうなり（40〜130Hz、いちばん強いのは 90Hz あたり）と、ざらつき（500〜700Hz と 2kHz あたりの雑音）の重なり。
+    //            大きさは 1〜4Hz でゆっくりうねり、不規則にざらつく（ゆれの深さ 0.6〜0.8）
+    //   デフォルメ: うなりを四角い波にして（小さいスピーカーでも倍音で聞こえる）、ゆっくり下げる（hz → hzTo）。
+    //              うねりを速くはっきり刻んで「ゴ・ゴ・ゴ」にする（pulseHz、depth）。ざらつきは同じ刻みに乗せる
+    function rumble(t, p) {
+      const dur = p.ms / 1000, n = Math.max(1, Math.round(dur * p.pulseHz)), one = dur / n;
+      const pulse = (g, vol) => {
+        g.gain.setValueAtTime(0.0001, t);
+        for (let i = 0; i < n; i++) {
+          const t0 = t + i * one, fade = i === n - 1 ? 0.6 : 1; // 終わりは少し小さく
+          g.gain.linearRampToValueAtTime(vol * fade, t0 + one * 0.2);
+          g.gain.linearRampToValueAtTime(vol * fade * (1 - p.depth), t0 + one);
+        }
+        g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04);
+      };
+      const o = ac.createOscillator(); o.type = 'square';
+      o.frequency.setValueAtTime(p.hz, t); o.frequency.linearRampToValueAtTime(p.hzTo, t + dur);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = p.lowpass;
+      const v = ac.createGain(); pulse(v, p.vol);
+      o.connect(lp).connect(v).connect(out);
+      o.start(t); o.stop(t + dur + 0.1);
+      for (const [f, vol] of [[p.gritHz, p.gritVol], [p.hissHz, p.hissVol]]) {
+        if (!vol) continue;
+        const flt = ac.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = f; flt.Q.value = p.q;
+        const g = ac.createGain(); pulse(g, vol);
+        // 不規則なざらつき
+        const grit = ac.createGain(), k = Math.max(2, Math.round(dur * p.roughHz));
+        grit.gain.setValueAtTime(1, t);
+        for (let i = 1; i <= k; i++) grit.gain.linearRampToValueAtTime(1 - Math.random() * p.rough, t + (i * dur) / k);
+        noiseSrc(t, dur + 0.05).connect(flt).connect(g).connect(grit).connect(out);
+      }
+    }
+
+    const PART = { tone, noise, click, knock, rumble };
+    // 効果音 1 つ（config.audio.sfx[name] の部品を順に鳴らす）。vars: 長さ・段・高さなど、その場で変わるもの
+    // 音ごとの大きさ（config.audio.level）は、部品の数字とは別に、ここでまとめてかける
+    function play(name, vars = {}) {
+      if (!enabled()) return;
+      const layers = cfg.audio.sfx[name];
+      if (!layers) return;
+      out = ac.createGain(); out.gain.value = cfg.audio.level[name] == null ? 1 : cfg.audio.level[name];
+      out.connect(master);
+      for (const p of layers) PART[p.k](ac.currentTime + (p.delay || 0) + (vars.delay || 0), p, vars);
+    }
+
+    // ---- 曲（music.js の SONGS）。HOPPE WALK の audio.js（DIVE の、少し先まで予約して鳴らす仕組み）を写したもの ----
+    // 場面の曲は 1 つ。変わるときは前の曲を小さくしながら、次の曲を頭から大きくする。
+    // 節目の曲（once）は全部を一度に予約し、鳴っている間は場面の曲を下げる。音を消すと曲も止まる（予約をやめる）
+    const songs = {};   // 名前 → { g: 大きさの出口, nextT: 次の 8 分音符の時刻, n: 何番めの 8 分音符か, want: 0 か 1 }
+    let musicBus = null, sceneBus = null, current;
+    function voice(type, freq, t, dur, vol, dest) {
+      const o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.linearRampToValueAtTime(vol, t + 0.012);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, dur));
+      o.connect(v).connect(dest);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    // 正弦波の部分音を 1 つ（楽器の音色づくり用）。from: はじめの高さ（すぐ f へ下りる）
+    function partial(f, t, a, dec, vol, dest, type = 'sine', from = 0) {
+      const o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(from || f, t);
+      if (from) o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+      v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(vol, t + a);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+      o.connect(v).connect(dest); o.start(t); o.stop(t + a + dec + 0.05);
+    }
+    // 旋律の楽器（music.js の inst）
+    function inst(kind, f, t, dur, vol, dest) {
+      switch (kind) {
+        case 'flute': {
+          const o = ac.createOscillator(), v = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+          lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.012, t + 0.25);
+          lfo.connect(lg).connect(o.frequency);
+          v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(vol, t + 0.07);
+          v.gain.setValueAtTime(vol, t + Math.max(0.08, dur - 0.12)); v.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+          o.connect(v).connect(dest); o.start(t); o.stop(t + dur + 0.15); lfo.start(t); lfo.stop(t + dur + 0.15);
+          break;
+        }
+        case 'drop': partial(f, t, 0.004, 0.32, vol, dest, 'sine', f * 1.6); partial(f * 2, t, 0.004, 0.08, vol * 0.25, dest); break;
+        case 'steel': partial(f, t, 0.004, 0.55, vol, dest); partial(f * 2, t, 0.004, 0.35, vol * 0.6, dest); partial(f * 3.01, t, 0.003, 0.18, vol * 0.3, dest); break;
+        case 'wood': partial(f, t, 0.003, 0.28, vol, dest); partial(f * 3.9, t, 0.002, 0.05, vol * 0.35, dest); break;
+        case 'box': partial(f, t, 0.005, Math.max(0.6, dur), vol, dest); partial(f * 3, t, 0.003, 0.25, vol * 0.12, dest); break;
+        case 'horn': {
+          // ラッパ: のこぎり波 2 つを少しずらし、吹き始めに明るく開くこもらせ
+          const flt = ac.createBiquadFilter(), end = t + dur + 0.12;
+          flt.type = 'lowpass'; flt.Q.value = 1;
+          flt.frequency.setValueAtTime(f * 1.5, t); flt.frequency.linearRampToValueAtTime(f * 5, t + 0.05); flt.frequency.linearRampToValueAtTime(f * 3, t + 0.25);
+          flt.connect(dest);
+          for (const d of [1, 1.005]) {
+            const o = ac.createOscillator(), v = ac.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(f * d, t);
+            v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(vol * 0.5, t + 0.025);
+            v.gain.setValueAtTime(vol * 0.5, t + Math.max(0.03, dur - 0.08)); v.gain.exponentialRampToValueAtTime(0.0001, end);
+            o.connect(v).connect(flt); o.start(t); o.stop(end + 0.02);
+          }
+          break;
+        }
+        default: voice(kind, f, t, dur, vol, dest);
+      }
+    }
+    // 打楽器（music.js の perc）
+    function hit(c, t, dest) {
+      const nz = (vol, dec, f, q, type) => {
+        const src = noiseSrc(t, dec), flt = ac.createBiquadFilter(), v = ac.createGain();
+        flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+        v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.004); v.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+        src.connect(flt).connect(v).connect(dest);
+      };
+      switch (c) {
+        case 'h': nz(0.035, 0.05, 7000, 0.8, 'highpass'); break;
+        case 'H': nz(0.06, 0.08, 6000, 0.8, 'highpass'); break;
+        case 'b': partial(55, t, 0.003, 0.16, 0.22, dest, 'sine', 120); break;
+        case 't': partial(820, t, 0.002, 0.06, 0.09, dest); partial(1640, t, 0.002, 0.03, 0.03, dest); break;
+        case 'k': partial(1100, t, 0.002, 0.05, 0.07, dest); partial(2200, t, 0.002, 0.025, 0.02, dest); break;
+        case 'j': for (let i = 0; i < 4; i++) partial(2600 + i * 230, t + i * 0.06, 0.003, 0.3, 0.015, dest); break;
+        case 'c': nz(0.05, 1.1, 5000, 0.7, 'highpass'); break;
+      }
+    }
+    // 8 分音符 1 つぶん（旋律・低音・打楽器）
+    function songStep(S, n, t, dest) {
+      const M = Game.music, key = S.key, sd = 60 / S.tempo / 2, L = S.leadP, k = n % L.length, tok = L[k], B = S.bar;
+      const num = (s) => s !== '-' && s !== '.';
+      if (num(tok)) {
+        let hold = 1;
+        while (hold < L.length && L[(k + hold) % L.length] === '-') hold++;
+        const f = M.midiHz(M.degree(key, +tok)), dur = Math.max(sd * 1.6, hold * sd * 0.95);
+        inst(S.inst, f, t, dur, S.leadVol, dest);
+        if (S.harm) inst(S.inst, M.midiHz(M.degree(key, +tok + S.harm)), t, dur, S.leadVol * 0.6, dest);
+        if (S.echo) inst(S.inst, f, t + sd * 3, dur * 0.8, S.leadVol * 0.3, dest);
+      } else if (tok === '-' && S.inst === 'wood' && !S.once) {
+        // 木琴はのばせないので、のばす所は小さく打ち直す（トレモロ）
+        let j = k; while (j > 0 && L[j] === '-') j--;
+        if (num(L[j])) inst('wood', M.midiHz(M.degree(key, +L[j])), t, sd, S.leadVol * 0.45, dest);
+      }
+      const bar = Math.floor(k / B) % S.chords.length, s8 = k % B, root = S.chords[bar], b = S.bass[s8];
+      if (b === 'R' || b === 'O') {
+        let m = M.degree(key, root + (b === 'O' ? 3 : 0)) - 24;
+        while (m < cfg.music.bassLow) m += 12;   // 小さいスピーカーでも聞こえる高さまで上げる
+        voice(S.bassWave, M.midiHz(m), t, sd * 2.2, S.bassVol, dest);
+      }
+      hit(S.percP[n % S.percP.length], t, dest);
+    }
+    function buses() {
+      if (musicBus) return;
+      musicBus = ac.createGain(); musicBus.gain.value = cfg.music.vol; musicBus.connect(master);
+      sceneBus = ac.createGain(); sceneBus.connect(musicBus);
+    }
+    // 場面の曲を決める（毎コマ呼んでよい。null は止める）
+    function music(name) {
+      if (!ac || name === current) return;
+      buses(); current = name;
+      const now = ac.currentTime;
+      for (const [nm, sg] of Object.entries(songs)) {
+        if (nm === name) continue;
+        sg.want = 0; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(0.0001, now, cfg.music.fadeOut / 3);
+      }
+      if (!name) return;
+      let sg = songs[name];
+      if (!sg) {
+        const g = ac.createGain(); g.gain.value = 0.0001; g.connect(sceneBus);
+        sg = songs[name] = { g, nextT: now + 0.1, n: 0, want: 1 };
+      }
+      sg.want = 1; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(1, now, cfg.music.fadeIn / 3);
+    }
+    // 節目の短い曲を 1 回（場面の曲は下げて、終わったらゆっくり戻す）
+    function jingle(name) {
+      if (!enabled()) return;
+      buses();
+      const S = Game.music.SONGS[name], now = ac.currentTime + 0.05 + ((cfg.music.jingleLate || {})[name] || 0), sd = 60 / S.tempo / 2, len = Game.music.length(S);
+      const g = ac.createGain(); g.gain.value = cfg.music.jingle; g.connect(musicBus);
+      for (let n = 0; n < S.leadP.length; n++) songStep(S, n, now + n * sd, g);
+      setTimeout(() => g.disconnect(), (len + 3) * 1000);
+      const G = sceneBus.gain;
+      G.cancelScheduledValues(now); G.setValueAtTime(Math.max(0.0001, G.value), now); G.linearRampToValueAtTime(0.0001, now + 0.2);
+      G.setValueAtTime(0.0001, now + len + 0.5); G.linearRampToValueAtTime(1, now + len + 0.5 + cfg.music.fadeIn);
+    }
+    // 毎コマ: 場面の曲を少し先まで予約する
+    function tick() {
+      if (!enabled() || !musicBus) return;
+      const now = ac.currentTime, ahead = now + cfg.music.lookahead;
+      for (const [nm, sg] of Object.entries(songs)) {
+        if (!sg.want && sg.g.gain.value < 0.003) { sg.g.disconnect(); delete songs[nm]; continue; }
+        const S = Game.music.SONGS[nm], sd = 60 / S.tempo / 2;
+        if (sg.nextT < now - 0.2) sg.nextT = now + 0.02;   // 止まっていたら、追いつかずに今から
+        while (sg.nextT < ahead) { songStep(S, sg.n, sg.nextT, sg.g); sg.n++; sg.nextT += sd; }
+      }
+    }
+
+    // 出来事 → 効果音（ルールの出来事と、main が演出の節目で出す出来事）
+    const CARD_PITCH = { 1: 1.26, 2: 1.12, 3: 1, 4: 0.94, 5: 0.89, 6: 0.85, 7: 0.8 }; // 札の長さ（ます）ごと。長い札ほど低く
+    function on(e) {
+      if (!enabled()) return;
+      switch (e.type) {
+        case 'put': play('put', { pitch: CARD_PITCH[e.n] }); break;
+        case 'unput': play('put', { pitch: CARD_PITCH[e.n], gain: 0.5 }); break;
+        case 'full': play('deny'); break;
+        case 'lever': play('lever'); break;
+        case 'tick': play('tick', { step: e.k % 12 }); break;
+        case 'hour': play('hour'); break;
+        case 'take': play('fit'); break;
+        case 'bounce': play('gatsun'); break;
+        case 'back': play('back'); break;
+        case 'night': play('night'); break;
+        case 'jump': play('jump'); break;
+        case 'hit': play('gatsun'); break;
+        case 'over': jingle('over'); break;   // おしまい: やさしく下がる短い曲
+        case 'win': jingle('win'); break;     // ランのクリア（結末の絵）
+        case 'climb': jingle('climb'); break; // つぎの かいへ
+        case 'flush': play('back'); break;   // 手札の入れかえ: スッ
+        case 'room': play('dawn'); break;    // 部屋の始まり
+        case 'ghost': play('ghost'); break;
+        case 'day': play('dawn'); break;
+        case 'door': play('door'); break;
+        case 'clear': play('clear', { delay: e.delay || 0 }); break;
+        case 'gem': play('gem', { step: e.i, delay: e.delay || 0 }); break;
+      }
+    }
+
+    return {
+      unlock, on, play, music, jingle, tick,
+      playing: () => Object.keys(songs).filter((k) => songs[k].want),
+      setMusicVol(v) { if (musicBus) musicBus.gain.setTargetAtTime(v, ac.currentTime, 0.05); },
+      setHidden(h) { hidden = h; if (!ac) return; if (h) ac.suspend(); else ac.resume(); },
+      running: () => !!ac && ac.state === 'running',
+      // 端末が申告する出力の遅れ（秒。確かめページ dev/calib.html で表に出す）
+      latency: () => (ac ? { base: ac.baseLatency || 0, out: ac.outputLatency || 0, rate: ac.sampleRate } : null),
+    };
+  }
+
+  Game.audio = { create };
+})();
+</script>
+<script>
+const cfg = Game.config, audio = Game.audio.create(cfg), $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const median = (a) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+const r1 = (v) => (Number.isFinite(v) ? Math.round(v) : '—');
+const R = { env: '', A: '', B: '', lv: NaN, diff: NaN };
+function env() {
+  const L = audio.latency();
+  R.env = [
+    'UA ' + navigator.userAgent,
+    'secure ' + window.isSecureContext + ' / vibrate ' + !!navigator.vibrate + ' / devicemotion ' + ('DeviceMotionEvent' in window) + ' / mic ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    L ? `音の申告: base ${r1(L.base * 1000)}ms out ${r1(L.out * 1000)}ms（${L.rate}Hz）` : '音: まだ（ボタンを押すと出る）',
+  ].join('\n');
+  $('env').textContent = R.env;
+}
+env();
+function summary() {
+  const t = [];
+  if (Number.isFinite(R.lv)) t.push(`振動の遅れ ${r1(R.lv)}ms`);
+  if (Number.isFinite(R.diff)) t.push(R.diff >= 0 ? `振動は音より ${r1(R.diff)}ms 遅い` : `振動は音より ${r1(-R.diff)}ms 早い`);
+  $('sum').textContent = t.join(' / ') || '—';
+}
+function plot(cv, ys, marks, x0 = 0) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, mx = Math.max(...ys, 1e-9);
+  g.clearRect(0, 0, W, H); g.strokeStyle = '#8b9bb4'; g.beginPath();
+  ys.forEach((y, i) => { const x = (i / ys.length) * W, yy = H - 4 - (y / mx) * (H - 8); i ? g.lineTo(x, yy) : g.moveTo(x, yy); });
+  g.stroke();
+  for (const [i, c] of marks) { g.fillStyle = c; g.fillRect((i / ys.length) * W - 1, 0, 2, H); }
+}
+
+// ---- A: 加速度 ----
+let motion = [];
+function onMotion(e) {
+  const a = e.acceleration && e.acceleration.x != null ? e.acceleration : e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  motion.push({ t: e.timeStamp, x: a.x, y: a.y, z: a.z, iv: e.interval });
+}
+async function motionOn() {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { if ((await DeviceMotionEvent.requestPermission()) !== 'granted') return false; } catch (e) { return false; }
+  }
+  window.addEventListener('devicemotion', onMotion);
+  await wait(600);
+  return motion.length > 5;
+}
+// 前のサンプルとの差の大きさ（重力の向きは変わらないので、ゆれだけが残る）
+const jerk = (s) => s.map((p, i) => (i ? Math.hypot(p.x - s[i - 1].x, p.y - s[i - 1].y, p.z - s[i - 1].z) : 0));
+async function trialA(ms) {
+  await wait(700 + Math.random() * 300);
+  const t0 = performance.now();
+  const base = motion.filter((p) => p.t > t0 - 500 && p.t <= t0);
+  navigator.vibrate([ms]);
+  await wait(Math.max(500, ms + 350));
+  const win = motion.filter((p) => p.t > t0 - 500 && p.t < t0 + Math.max(500, ms + 350));
+  const j = jerk(win), jb = j.slice(1, base.length), noise = Math.max(...jb, 0.01);
+  const thr = noise * 2 + 0.02;
+  let on = -1, peak = 0;
+  win.forEach((p, i) => { if (p.t > t0 && i) { if (on < 0 && j[i] > thr) on = i; peak = Math.max(peak, j[i]); } });
+  return { lat: on >= 0 ? win[on].t - t0 : NaN, ratio: peak / noise, win, j, on, t0 };
+}
+$('goA').onclick = async () => {
+  $('goA').disabled = true; await audio.unlock(); env();
+  motion = [];
+  if (!navigator.vibrate) { $('outA').textContent = 'この端末では振動を出せません'; $('goA').disabled = false; return; }
+  if (!(await motionOn())) { $('outA').textContent = '加速度が取れません（許可がない・https でない・センサーがない）。B のマイクで測ってください'; $('goA').disabled = false; return; }
+  const iv = median(motion.slice(-30).map((p, i, a) => (i ? p.t - a[i - 1].t : NaN)));
+  const lines = [`センサーの間隔 ${r1(iv)}ms（申告 ${r1(motion[motion.length - 1].iv)}ms）`], lats = [];
+  let last = null;
+  for (let k = 0; k < 12; k++) {
+    $('outA').textContent = lines.concat(`測っています ${k + 1}/12`).join('\n');
+    const r = await trialA(100); lats.push(r.lat); last = r;
+    lines.push(`100ms #${k + 1}: 始まり ${r1(r.lat)}ms（ゆれ ${r1(r.ratio)} 倍）`);
+  }
+  // センサーは間隔ごとにしか測らないので、拾う時刻は平均で間隔の半分だけ遅れる。その分を引く
+  R.lv = median(lats) - iv / 2;
+  lines.push(`→ 振動の始まり（まん中）${r1(median(lats))}ms、センサーの間隔の半分を引いて およそ ${r1(R.lv)}ms`);
+  for (const ms of [15, 30, 60]) {
+    const rs = []; for (let k = 0; k < 3; k++) rs.push(await trialA(ms));
+    lines.push(`${ms}ms: 始まり ${rs.map((r) => r1(r.lat)).join(' / ')}ms、ゆれ ${rs.map((r) => r1(r.ratio)).join(' / ')} 倍`);
+  }
+  window.removeEventListener('devicemotion', onMotion);
+  if (last) plot($('cvA'), last.j, [[last.win.findIndex((p) => p.t > last.t0), '#feae34'], [last.on, '#f6757a']]);
+  R.A = lines.join('\n'); $('outA').textContent = R.A; summary();
+  $('goA').disabled = false;
+};
+
+// ---- B: マイク ----
+async function micOn() {
+  const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  await ac.resume();
+  const src = ac.createMediaStreamSource(st), sp = ac.createScriptProcessor(1024, 1, 1), mute = ac.createGain();
+  mute.gain.value = 0; src.connect(sp); sp.connect(mute); mute.connect(ac.destination);
+  const rec = { on: false, buf: [], ac, st };
+  sp.onaudioprocess = (e) => { if (rec.on) rec.buf.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  rec.sp = sp;
+  return rec;
+}
+// 1ms ごとの大きさ。はじめの 250ms を静けさとして、そこから立ち上がった所を拾う
+function onsets(rec, gapMs) {
+  const sr = rec.ac.sampleRate, all = new Float32Array(rec.buf.reduce((n, b) => n + b.length, 0));
+  let o = 0; for (const b of rec.buf) { all.set(b, o); o += b.length; }
+  const step = Math.round(sr / 1000), env = [];
+  for (let i = 0; i + step <= all.length; i += step) { let s = 0; for (let k = 0; k < step; k++) s += all[i + k] * all[i + k]; env.push(Math.sqrt(s / step)); }
+  const quiet = env.slice(5, 250), noise = median(quiet) || 1e-6, thr = Math.max(noise * 8, Math.max(...quiet) * 1.5);
+  const up = (from) => { for (let i = from; i < env.length; i++) if (env[i] > thr) return i; return -1; };
+  const a = up(260);
+  if (a < 0) return { env, a: -1, b: -1 };
+  // 振動の音が止んでから（20ms 静か）、次の立ち上がりがカチ
+  let i = a, still = 0;
+  for (; i < env.length && still < 20; i++) still = env[i] > thr ? 0 : still + 1;
+  return { env, a, b: up(i), thr };
+}
+$('goB').onclick = async () => {
+  $('goB').disabled = true; await audio.unlock(); env();
+  let rec;
+  try { rec = await micOn(); } catch (e) { $('outB').textContent = 'マイクが使えません: ' + e.message; $('goB').disabled = false; return; }
+  const GAP = 300, lines = [], ds = [];
+  let last = null;
+  for (let k = 0; k < 8; k++) {
+    $('outB').textContent = lines.concat(`測っています ${k + 1}/8`).join('\n');
+    rec.buf = []; rec.on = true;
+    await wait(300);
+    navigator.vibrate([80]);
+    audio.play('tick', { step: 0, delay: GAP / 1000 });   // ゲームと同じ鳴らし方（予約は今から GAP 後）
+    await wait(900);
+    rec.on = false;
+    const r = onsets(rec, GAP); last = r;
+    // カチの始まり − 振動の始まり = (GAP + 音の遅れ) − 振動の遅れ → 振動の遅れ − 音の遅れ = GAP − 差
+    const d = r.a >= 0 && r.b > r.a ? GAP - (r.b - r.a) : NaN;
+    ds.push(d);
+    lines.push(`#${k + 1}: 振動 ${r.a}ms・カチ ${r.b}ms → 振動は音より ${r1(d)}ms 遅い`);
+    await wait(400);
+  }
+  rec.st.getTracks().forEach((t) => t.stop()); rec.ac.close();
+  R.diff = median(ds);
+  lines.push(`→ まん中 ${r1(R.diff)}ms（正: 振動が遅い。曲の頭は さらに 50ms あとに予約している）`);
+  if (last) plot($('cvB'), last.env, [[last.a, '#f6757a'], [last.b, '#fee761']]);
+  R.B = lines.join('\n'); $('outB').textContent = R.B; summary();
+  $('goB').disabled = false;
+};
+
+$('copy').onclick = async () => {
+  const text = ['HOPPE CLOCK 振動の遅れ', $('sum').textContent, '', R.env, '', 'A', R.A, '', 'B', R.B].join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'コピーしました'; } catch (e) { prompt('コピーしてください', text); }
+};
+</script>
+</body>
+</html>
