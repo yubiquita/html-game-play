@@ -27,7 +27,7 @@ canvas { width: 100%; height: 90px; background: #181425; border-radius: 8px; dis
 <section>
   <h2>A 加速度センサーで、振動の始まりを測る</h2>
   <p>振動を 12 回出し、端末が震え始めるまでの時間を、加速度の揺れから拾います（センサーは 1 秒に 60 回ほどしか測れないので、1 回ごとに ±16ms ほどずれます。回数のまん中の値を見ます）。短い振動（15・30・60ms）がどれだけ揺れるかも見ます。</p>
-  <button id="goA">A を測る（約 25 秒）</button>
+  <button id="goA">A を測る（約 35 秒）</button>
   <canvas id="cvA" width="600" height="90"></canvas>
   <pre id="outA">—</pre>
 </section>
@@ -751,9 +751,10 @@ async function trialA(ms) {
   const win = motion.filter((p) => p.t > t0 - 500 && p.t < t0 + Math.max(500, ms + 350));
   const j = jerk(win), jb = j.slice(1, base.length), noise = Math.max(...jb, 0.01);
   const thr = noise * 2 + 0.02;
-  let on = -1, peak = 0;
-  win.forEach((p, i) => { if (p.t > t0 && i) { if (on < 0 && j[i] > thr) on = i; peak = Math.max(peak, j[i]); } });
-  return { lat: on >= 0 ? win[on].t - t0 : NaN, ratio: peak / noise, win, j, on, t0 };
+  let on = -1, peak = 0, pk = -1, n = 0;
+  win.forEach((p, i) => { if (p.t > t0 && i) { n++; if (on < 0 && j[i] > thr) on = i; if (j[i] > peak) { peak = j[i]; pk = i; } } });
+  // 山: いちばん強く揺れた所（手に感じるのはここに近いはず）。n: 振動を出してからのサンプルの数（0 ならセンサーが止まっている）
+  return { lat: on >= 0 ? win[on].t - t0 : NaN, top: on >= 0 ? win[pk].t - t0 : NaN, ratio: peak / noise, n, win, j, on, t0 };
 }
 $('goA').onclick = async () => {
   $('goA').disabled = true; await audio.unlock(); env();
@@ -761,19 +762,25 @@ $('goA').onclick = async () => {
   if (!navigator.vibrate) { $('outA').textContent = 'この端末では振動を出せません'; $('goA').disabled = false; return; }
   if (!(await motionOn())) { $('outA').textContent = '加速度が取れません（許可がない・https でない・センサーがない）。B のマイクで測ってください'; $('goA').disabled = false; return; }
   const iv = median(motion.slice(-30).map((p, i, a) => (i ? p.t - a[i - 1].t : NaN)));
-  const lines = [`センサーの間隔 ${r1(iv)}ms（申告 ${r1(motion[motion.length - 1].iv)}ms）`], lats = [];
+  const lines = [`センサーの間隔 ${r1(iv)}ms（申告 ${r1(motion[motion.length - 1].iv)}ms）`], lats = [], tops = [];
   let last = null;
   for (let k = 0; k < 12; k++) {
     $('outA').textContent = lines.concat(`測っています ${k + 1}/12`).join('\n');
-    const r = await trialA(100); lats.push(r.lat); last = r;
-    lines.push(`100ms #${k + 1}: 始まり ${r1(r.lat)}ms（ゆれ ${r1(r.ratio)} 倍）`);
+    const r = await trialA(100); lats.push(r.lat); tops.push(r.top); last = r;
+    lines.push(`100ms #${k + 1}: 始まり ${r1(r.lat)}ms・山 ${r1(r.top)}ms（ゆれ ${r1(r.ratio)} 倍、サンプル ${r.n}）`);
   }
   // センサーは間隔ごとにしか測らないので、拾う時刻は平均で間隔の半分だけ遅れる。その分を引く
   R.lv = median(lats) - iv / 2;
-  lines.push(`→ 振動の始まり（まん中）${r1(median(lats))}ms、センサーの間隔の半分を引いて およそ ${r1(R.lv)}ms`);
+  lines.push(`→ 振動の始まり（まん中）${r1(median(lats))}ms、センサーの間隔の半分を引いて およそ ${r1(R.lv)}ms。山は ${r1(median(tops) - iv / 2)}ms`);
+  // 短い振動: 長さを入れまぜて 4 回ずつ（同じ長さが続くと、端末の側の都合と見分けられないので）
+  const SH = [15, 30, 60, 15, 60, 30, 30, 15, 60, 60, 30, 15], res = { 15: [], 30: [], 60: [] };
+  for (let k = 0; k < SH.length; k++) {
+    $('outA').textContent = lines.concat(`短い振動 ${k + 1}/${SH.length}`).join('\n');
+    res[SH[k]].push(await trialA(SH[k]));
+  }
   for (const ms of [15, 30, 60]) {
-    const rs = []; for (let k = 0; k < 3; k++) rs.push(await trialA(ms));
-    lines.push(`${ms}ms: 始まり ${rs.map((r) => r1(r.lat)).join(' / ')}ms、ゆれ ${rs.map((r) => r1(r.ratio)).join(' / ')} 倍`);
+    const rs = res[ms];
+    lines.push(`${ms}ms: 始まり ${rs.map((r) => r1(r.lat)).join(' / ')}ms、山 ${rs.map((r) => r1(r.top)).join(' / ')}ms、ゆれ ${rs.map((r) => r1(r.ratio)).join(' / ')} 倍、サンプル ${rs.map((r) => r.n).join(' / ')}`);
   }
   window.removeEventListener('devicemotion', onMotion);
   if (last) plot($('cvA'), last.j, [[last.win.findIndex((p) => p.t > last.t0), '#feae34'], [last.on, '#f6757a']]);
@@ -801,7 +808,7 @@ function onsets(rec, gapMs) {
   for (let i = 0; i + step <= all.length; i += step) { let s = 0; for (let k = 0; k < step; k++) s += all[i + k] * all[i + k]; env.push(Math.sqrt(s / step)); }
   const quiet = env.slice(5, 250), noise = median(quiet) || 1e-6, thr = Math.max(noise * 8, Math.max(...quiet) * 1.5);
   const up = (from) => { for (let i = from; i < env.length; i++) if (env[i] > thr) return i; return -1; };
-  const a = up(260);
+  const a = up(320);   // 振動を出すのは 300ms。それより前の立ち上がりは振動ではない
   if (a < 0) return { env, a: -1, b: -1 };
   // 振動の音が止んでから（20ms 静か）、次の立ち上がりがカチ
   let i = a, still = 0;
@@ -830,8 +837,10 @@ $('goB').onclick = async () => {
     await wait(400);
   }
   rec.st.getTracks().forEach((t) => t.stop()); rec.ac.close();
-  R.diff = median(ds);
-  lines.push(`→ まん中 ${r1(R.diff)}ms（正: 振動が遅い。曲の頭は さらに 50ms あとに予約している）`);
+  // 拾いまちがい（まん中から 60ms 以上はなれた回）は除く
+  const m0 = median(ds), ok = ds.filter((d) => Math.abs(d - m0) < 60);
+  R.diff = median(ok);
+  lines.push(`→ まん中 ${r1(R.diff)}ms（${ok.length}/${ds.length} 回から。正: 振動が遅い。曲の頭は さらに 50ms あとに予約している）`);
   if (last) plot($('cvB'), last.env, [[last.a, '#f6757a'], [last.b, '#fee761']]);
   R.B = lines.join('\n'); $('outB').textContent = R.B; summary();
   $('goB').disabled = false;
