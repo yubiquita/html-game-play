@@ -67,11 +67,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       sky: '#3fa2e0', skyBands: 7, skyFade: 0.55,   // 空の上の色、帯の数、山ぎわでの白さ
       clouds: [[8, 56, 26], [84, 68, 34], [150, 50, 22], [-60, 64, 30]], // [x, 橋から上へ, 幅]
       // 遠い順。base: 稜線のいちばん低いところ（橋から下へ＋）、a1/p1/ph1・a2/p2/ph2: 山形の高さ・幅・ずれ、mist: ふもとのかすみ
+      // 距離ごとの横に長い景色（パノラマ）を重ねて、エリアが進むほど左へずらす。景色は右（奥）へ行くほど高い山になる。
+      // drift: 1 エリアでずれるドット（近いほど大きい）。rise・grow: 景色のいちばん右（最後のエリアで画面のまん中に来るところ）で稜線が上がるドットと山の高さの倍率。
+      // snow: この高さ（橋から上へ）より上の頂は雪（稜線から depth ドットまで、下に影の線）
       ridges: [
-        { color: '#a9c8e6', edge: '#c4dcf0', base: -12, a1: 24, p1: 62, ph1: 9, a2: 7, p2: 23, ph2: 3, mist: 0.18 },
-        { color: '#7da2c8', edge: '#93b6d8', base: -2, a1: 17, p1: 44, ph1: 30, a2: 6, p2: 17, ph2: 5, mist: 0.22 },
-        { color: '#4f8a6b', edge: '#63a07c', base: 24, a1: 9, p1: 71, ph1: 40, a2: 3, p2: 13, ph2: 2 },
+        { color: '#a9c8e6', edge: '#8fb0d4', base: -12, a1: 24, p1: 62, ph1: 9, a2: 7, p2: 23, ph2: 3, mist: 0.18, drift: 12, rise: 30, grow: 1.8, snow: { y: 60, depth: 4, color: '#ffffff', shadow: '#8fb0d4' } },
+        { color: '#7da2c8', edge: '#93b6d8', base: -2, a1: 17, p1: 44, ph1: 30, a2: 6, p2: 17, ph2: 5, mist: 0.22, drift: 22, rise: 18, grow: 1.5 },
+        { color: '#4f8a6b', edge: '#63a07c', base: 24, a1: 9, p1: 71, ph1: 40, a2: 3, p2: 13, ph2: 2, drift: 45, rise: 14, grow: 2.2 },
       ],
+      cloudDrift: 6, scroll: 0.45,                  // 雲が 1 エリアで流れるドット。エリアを移ったとき、背景が追いつくまでの秒の目安
       shadeFrom: 16, shade: 0.4,                    // 谷の底の暗さ（橋のこれだけ下から、いちばん下でこの濃さ）
     },
 
@@ -3031,14 +3035,21 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // ---- 背景: 空、遠くまで重なる山、谷の底 ----
   // 動かないので、窓の大きさごとに 1 回だけ描いて取っておく。full: タイトル・ステージ選び（下まで景色）
   const tri = (x, p, ph) => Math.abs(2 * ((((x + ph) % p) + p) % p) / p - 1); // 0〜1 の山形
-  let backC = null, backKey = '';
+  // エリアが進むほど、山が左へ流れて（近い山ほど速く）高く大きくなる。エリアを移ると、背景がなめらかに追いつく
+  let backC = null, backKey = '', backPos = null, backT = 0;
+  const areaCount = () => Game.stages.reduce((m, d) => Math.max(m, d.area), 1);
   function drawBack(g, app, full) {
-    const key = [R.Lw, R.Lh, R.fx, R.fy, full ? 1 : 0].join();
-    if (key !== backKey) { backC = B.mk(R.Lw, R.Lh); const c = backC.getContext('2d'); c.translate(R.fx, R.fy); paintBack(c, full); backKey = key; }
+    const to = Math.max(0, (app.area || 1) - 1), dt = Math.min(0.1, Math.max(0, app.time - backT));
+    backT = app.time;
+    if (backPos == null || app.mode !== 'select') backPos = to; // ステージ選びのときだけ、流れて追いつく
+    else { backPos += (to - backPos) * (1 - Math.exp(-dt * 3 / Game.config.back.scroll)); if (Math.abs(to - backPos) < 0.002) backPos = to; }
+    const pos = Math.round(backPos * 200) / 200;
+    const key = [R.Lw, R.Lh, R.fx, R.fy, full ? 1 : 0, pos].join();
+    if (key !== backKey) { if (!backC || backC.width !== R.Lw || backC.height !== R.Lh) backC = B.mk(R.Lw, R.Lh); const c = backC.getContext('2d'); c.setTransform(1, 0, 0, 1, R.fx, R.fy); paintBack(c, full, pos); backKey = key; }
     g.drawImage(backC, -R.fx, -R.fy);
   }
-  function paintBack(g, full) {
-    const BK = Game.config.back, x0 = -R.fx, y0 = -R.fy, x1 = x0 + R.Lw;
+  function paintBack(g, full, pos) {
+    const BK = Game.config.back, x0 = -R.fx, y0 = -R.fy, x1 = x0 + R.Lw, last = Math.max(1, areaCount() - 1);
     const H = full ? 150 : Game.config.layout.deckY, bottom = full ? y0 + R.Lh : Game.config.layout.trayY;
     // 空: 上は青く、山ぎわへ向かって白っぽく
     g.fillStyle = BK.sky; g.fillRect(x0, y0, R.Lw, bottom - y0);
@@ -3046,13 +3057,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     for (let i = 1; i < n; i++) { g.fillStyle = `rgba(255,255,255,${(BK.skyFade * i) / (n - 1)})`; g.fillRect(x0, y0 + i * sh, R.Lw, bottom); }
     // 雲（平たい 2 段）
     g.fillStyle = 'rgba(255,255,255,0.75)';
-    for (const [cx, cy, w] of BK.clouds) { g.fillRect(cx + 3, H - cy - 2, w - 8, 2); g.fillRect(cx, H - cy, w, 2); }
-    // 山: 遠いほど空の色に近い。稜線は 2 つの山形の重ね
+    const cw = 260, cs = Math.round(pos * BK.cloudDrift); // 雲は 260 ドットごとにくり返して流す
+    for (const [cx0, cy, w] of BK.clouds) for (let cx = ((cx0 - cs - x0) % cw + cw) % cw + x0 - cw; cx < x1; cx += cw) { g.fillRect(cx + 3, H - cy - 2, w - 8, 2); g.fillRect(cx, H - cy, w, 2); }
+    // 山: 遠いほど空の色に近い。稜線は 2 つの山形の重ね。奥のエリアほど左へ流れて、高く大きい
     for (const m of BK.ridges) {
+      const sx = Math.round(pos * m.drift), span = m.drift * last, mid = Game.config.view.w / 2;
       for (let x = x0; x < x1; x++) {
-        const y = Math.round(H + m.base - m.a1 * tri(x, m.p1, m.ph1) - m.a2 * tri(x, m.p2, m.ph2));
+        // 景色の上の位置 w で高さが決まる（ずらしても、見えている山の形は変わらない）。遊ぶ画面は平らなまま（山が高いと谷が読みにくい）
+        const w = x + sx, f = full ? Math.min(1, Math.max(0, (w - mid) / span)) : 0, e = f * f * (3 - 2 * f), k = 1 + (m.grow - 1) * e;
+        const y = Math.round(H + m.base - m.rise * e - k * (m.a1 * tri(w, m.p1, m.ph1) + m.a2 * tri(w, m.p2, m.ph2)));
         g.fillStyle = m.color; g.fillRect(x, y, 1, bottom - y);
-        g.fillStyle = m.edge; g.fillRect(x, y, 1, 1);
+        const sn = m.snow ? Math.min(m.snow.depth, H - m.snow.y - y) : 0; // 高い頂は雪: 稜線に沿って、雪の線より上に出た分だけ（いちばん深くて depth）
+        if (sn > 0) { g.fillStyle = m.snow.color; g.fillRect(x, y, 1, sn); g.fillStyle = m.snow.shadow; g.fillRect(x, y + sn, 1, 1); }
+        else { g.fillStyle = m.edge; g.fillRect(x, y, 1, 1); }
       }
       if (m.mist) { g.fillStyle = `rgba(255,255,255,${m.mist})`; g.fillRect(x0, H + m.base, R.Lw, bottom - H - m.base); }
     }
