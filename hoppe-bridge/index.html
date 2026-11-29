@@ -29,9 +29,22 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     //   出さないのは 1/12・5/12・7/12・11/12。細かい側が近いだけの 1/10・2/5・3/5・9/10 は出す
     // ステージの数字を決め直す回数の上限。テスト: 確かめる種の数、一例の数字に逃げてよい割合、でたらめな解き方が落ちずに渡りきれる割合の上限（1-3 から）
     gen: { lineGap: 3, tries: 60, testSeeds: 40, fallbackMax: 0.02, randomMax: 0.2, maxNum: 6 }, // maxNum: 編 2 の立て札の分子の上限（細かい切れはしを何枚も並べる谷を出さない）
-    save: { progress: 'hoppe-bridge.progress', settings: 'hoppe-bridge.settings', tips: 'hoppe-bridge.tips', version: 1 },
+    save: { progress: 'hoppe-bridge.progress', settings: 'hoppe-bridge.settings', tips: 'hoppe-bridge.tips', journey: 'hoppe-bridge.journey', version: 1 },
     tips: ['count', 'cut', 'carry', 'go', 'route', 'story', 'bench', 'recut', 'merge', 'limit', 'align', 'same'], // 手本（指の絵）: 切る数をなぞる・切る・運ぶ・わたる。一度できたら出さない。route: 分かれ道で道を選ぶ。story: おはなしを見たか。bench: 切れはしを台にのせる。recut: 台の切れはしを切る。merge: 台の切れはしをまとめる。limit: 枚数の上限の文。align: 2 段の台でそろえる。same: 「同じ長さだけ」の文
     help: { falls: 3 },         // 同じ谷でこの回数落ちると「かさねて みる」が出る
+    // たび（設計書⑤）: 区切りの橋の数、けわしい道を選べる区切りの間、[この区切りから, このエリアまでの型を出す]
+    journey: {
+      bridges: 3, hardEvery: 3, ranges: [[1, 4], [3, 7], [5, 10], [7, 13]],
+      // 宝の板の材料（木・銅・銀・金）: 地、明るい縁、暗い縁と溝。宝石の色（地、光）
+      materials: [
+        { base: '#8a6a4a', hi: '#a8865f', lo: '#5c4430' },
+        { base: '#d9702f', hi: '#f4a060', lo: '#8a3c1c' },
+        { base: '#a8b4c8', hi: '#eef2f8', lo: '#5a6988' },
+        { base: '#f2b233', hi: '#fee761', lo: '#a05a1c' },
+      ],
+      gem: { base: '#2ce8f5', hi: '#ffffff' },
+      plankW: { 2: 20, 3: 21, 4: 20, 5: 20, 6: 24, 8: 24, 10: 30, 12: 36 }, plankH: 6, // 棚の板の幅（分母で割り切れる幅。1 切れが 3 ドット以上で、宝石が数えられる）と高さ
+    },
 
     // 置き場所（窓の中のドット）。render と input の当たりが同じものを使う
     layout: {
@@ -51,12 +64,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       btn: { retry: { x: 70, y: 2, w: 49, h: 11 }, menu: { x: 121, y: 2, w: 12, h: 11 }, help: { x: 30, y: 224, w: 75, h: 13 } },
       mapY: 17,                 // 道の地図（残りの谷の小さな絵）
       select: { x: 6, y: 53, w: 59, h: 44, gapX: 5, gapY: 6, cols: 2, sound: { x: 119, y: 2, w: 14, h: 13 }, haptics: { x: 103, y: 2, w: 14, h: 13 }, story: { x: 2, y: 2, w: 36, h: 13 }, prev: { x: 24, y: 16, w: 11, h: 13 }, next: { x: 100, y: 16, w: 11, h: 13 } }, // ステージ選びの札の並び
+      journey: { go: { x: 18, y: 60, w: 99, h: 30 }, shelf: { x: 30, y: 100, w: 75, h: 15 } },
+      // たからの たな: 数直線（柱と一緒に横に動く。0 から 1 までの長さ）の高さ、柱の分数の高さ、柱の板の 1 段目の高さと段の間、柱の間、両端の余白、選んだ宝を大きく見せる札の高さ
+      // 柱は数直線の本当の位置の下に置き、重なるときだけ右へずらす（ずれた柱は、上から本当の位置へ線でつなぐ）
+      shelf: { back: { x: 2, y: 2, w: 36, h: 13 }, lineLen: 860, lineY: 34, labelY: 52, top: 70, step: 10, gap: 6, pad: 14, detailY: 152 }, // ステージ選びの旅のページ: つづきから（大きな札）、たからの たな
       dragLift: 14,             // つまんだ切れはしを、指よりこれだけ上に描く
       swipe: 20,                // ステージ選び: これだけ横に動かして離したら、エリアのページを移る
       tapSlop: 3,               // 切れはしをこれより動かさずに離したら「タップ」（1 枚を橋へ送る）
       slash: { reach: 20, min: 6, slop: 3 }, // 上から下へ板を横切るスワイプ: 板の上これだけの範囲から始められる／これだけ下へ動いて板の下へ抜けたら切る／縦か横かを決めるまでの遊び
       pieceSlop: 8,             // 切れはしをつまめる、絵の外の余裕（いちばん近い山を選ぶ）
-      ham: { w: 50, h: 20, pull: 9 }, // わたる の引き始めを受ける範囲（画面の左端から探検家の前まで。端のジェスチャーを避けて前から引ける）と、右へこれだけ引いたら わたる
+      ham: { w: 50, h: 20, up: 18, pull: 9 }, // わたる の引き始めを受ける範囲（画面の左端から探検家の前まで。端のジェスチャーを避けて前から引ける。up: 探検家の上へ広げる分）と、右へこれだけ引いたら わたる
       reward: { x: 8, y: 122, w: 119, h: 106, arc: 40 },
       align: { rowUp: 16 },     // 2 段の台: 2 種類目の段は、1 段目のこれだけ上に重ねる
       merge: { frameUp: 2, frameDown: 1 }, // まとめる枠: 台の切れはしの上・下にこれだけはみ出す // ごほうびの舞台（クリアの札の下）と、宝石が並ぶ弧の半径
@@ -153,6 +170,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 演出の秒数（ルールは一瞬で進む。歩く・落ちるは main が持つ）
     anim: {
       walk: 60,                 // 歩く速さ（ドット/秒）
+      treasure: { drop: 0.5, fall: 0.35, color: 0.9, buttons: 1.6 }, // 区切り: 宝の板が落ちてくる時刻と落ちる秒、格が上がったとき色が変わる時刻、ボタンが出る時刻
       tagHop: 0.12,             // 台の札の分数が変わったとき、数字が 1 ドットはずむ秒
       merge: 0.3,               // まとめた線がすっと消える秒
       mergeNo: 0.25,            // まとめられないとき、赤い枠が 1 回揺れる秒
@@ -1437,8 +1455,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 渡れた: 使った切れはしは手持ちからなくなる
     s.sturdy.push(result === 'sturdy');
     s.gold.push(!!gold);
+    ev.push({ type: 'passed', result, gi: s.gi, pieces: s.bridge.slice() }); // pieces: 埋めた切れはし（たびの宝の形）
     s.bridge = [];
-    ev.push({ type: 'passed', result, gi: s.gi });
     if (result === 'sturdy') ev.push({ type: 'seed', seeds: seeds(s), gold: !!gold });
     s.gi++;
     s.route = 0;
@@ -1558,7 +1576,106 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 })();
 </script>
 <script>
-// 保存データの読み書き（localStorage）。記録（hoppe-bridge.progress、検め方は progress.parse）、設定（hoppe-bridge.settings）、手本を見たか（hoppe-bridge.tips）。
+// たび（設計書⑤）: 本編の型を混ぜた、終わりのない橋。区切り（橋 3 本）ごとに宝の板 k/d を 1 つもらい、棚（数直線）に並べる。
+// DOM・Canvas・言語に触らない。保存の形: { v, section, hard, shelf: { 'k/d': 0〜3 } }（section: 次に遊ぶ区切りの番号、hard: その区切りがけわしい道か、shelf: 宝の形ごとの材料 0 木 / 1 銅 / 2 銀 / 3 金）
+(function () {
+  const Game = (window.Game = window.Game || {});
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+  // 長い道: 数字を決め直す回数を増やしてある型か、道をつないで作る型
+  const isLong = (d) => (d.tries || 1) > 1 || (d.cands || []).some((c) => c.part === 'seq');
+  const isHeavy = (d) => d.mode === 'fog' || isLong(d);
+  // 区切りの番号で、出してよい最後のエリア
+  function lastArea(section, cfg = Game.config) {
+    let a = 1;
+    for (const [from, upto] of cfg.journey.ranges) if (section >= from) a = upto;
+    return a;
+  }
+  // 出す型の一覧（操作を覚えるステージは出さない）。けわしい道は重い型だけ
+  function poolFor(section, hard, defs = Game.stages, cfg = Game.config) {
+    const top = lastArea(section, cfg), all = defs.filter((d) => d.area <= top && !d.fixed);
+    if (!hard) return all;
+    const heavy = all.filter(isHeavy);
+    return heavy.length ? heavy : all.filter((d) => d.area === top);
+  }
+  // 区切りの橋の型（id の並び）。同じ区切りで同じ型は出さない
+  function pickStages(section, hard, seed, defs = Game.stages, cfg = Game.config) {
+    const pool = poolFor(section, hard, defs, cfg).slice(), o = { rng: Game.rng.seedFrom(seed) }, out = [];
+    for (let i = 0; i < cfg.journey.bridges && pool.length; i++) out.push(pool.splice(Game.rng.int(o, pool.length), 1)[0].id);
+    return out;
+  }
+
+  // 宝の形: 分母は切れる数、1 ≤ k < d（約していない形も別の種類）
+  function kinds(cfg = Game.config) {
+    const out = [];
+    for (const d of cfg.cuts) for (let k = 1; k < d; k++) out.push({ k, d, key: k + '/' + d, v: k / d });
+    return out;
+  }
+  // 棚の柱: 約した値ごと、値の小さい順。柱の中は分母の小さい順
+  function columns(cfg = Game.config) {
+    const m = new Map();
+    for (const t of kinds(cfg)) {
+      const g = gcd(t.k, t.d), id = t.k / g + '/' + t.d / g;
+      if (!m.has(id)) m.set(id, { v: t.v, n: t.k / g, d: t.d / g, items: [] });
+      m.get(id).items.push(t);
+    }
+    const cols = [...m.values()].sort((a, b) => a.v - b.v);
+    for (const c of cols) c.items.sort((a, b) => a.d - b.d);
+    return cols;
+  }
+  // 埋めた切れはしの長さの並び → 宝の形。同じ長さだけなら埋めた形のまま、混ざっていれば約した形。1 以上・分母が切れる数にないものは null
+  function fracOf(pieces, cfg = Game.config) {
+    if (!pieces || !pieces.length) return null;
+    const U = cfg.unit, sum = pieces.reduce((a, b) => a + b, 0);
+    if (sum >= U) return null;
+    let k, d;
+    if (pieces.every((p) => p === pieces[0]) && U % pieces[0] === 0) { k = pieces.length; d = U / pieces[0]; }
+    else { const g = gcd(sum, U); k = sum / g; d = U / g; }
+    return cfg.cuts.includes(d) && k >= 1 && k < d ? { k, d, key: k + '/' + d } : null;
+  }
+  // 材料の格: 区切りの宝石の合計（最大 9）で 木 0 / 銅 1 / 銀 2、9 で星の出る橋の星が全部なら金 3。けわしい道は 1 段上げる
+  // results: [{ gems: [bool×3], star, recut }]
+  function material(results, hard) {
+    const gems = results.reduce((a, r) => a + r.gems.filter(Boolean).length, 0), full = results.length * 3;
+    let m = gems <= full - 3 ? 0 : gems < full ? 1 : 2;
+    if (m === 2 && results.filter((r) => r.recut).every((r) => r.star)) m = 3;
+    return Math.min(3, m + (hard ? 1 : 0));
+  }
+  // もらう宝: まだ持っていない形 → 持っている形より材料が上がるもの。どれも増えないときは null（もう もっている）
+  function pickTreasure(fracs, mat, shelf, seed) {
+    const uniq = [...new Map(fracs.filter(Boolean).map((f) => [f.key, f])).values()];
+    const fresh = uniq.filter((f) => shelf[f.key] == null), up = uniq.filter((f) => shelf[f.key] != null && shelf[f.key] < mat);
+    const pool = fresh.length ? fresh : up;
+    if (!pool.length) return null;
+    const f = pool[Game.rng.int({ rng: Game.rng.seedFrom(seed) }, pool.length)];
+    return { key: f.key, k: f.k, d: f.d, mat, isNew: shelf[f.key] == null, from: shelf[f.key] == null ? null : shelf[f.key] };
+  }
+  // 棚に入れる（材料は上がるだけ）
+  function put(shelf, key, mat) { if (shelf[key] == null || shelf[key] < mat) shelf[key] = mat; }
+
+  // 保存
+  const fresh = (cfg = Game.config) => ({ v: cfg.save.version, section: 1, hard: false, shelf: {} });
+  function parse(raw, cfg = Game.config) {
+    let d = null;
+    try { if (typeof raw === 'string') d = JSON.parse(raw); } catch (e) { return fresh(cfg); }
+    const j = fresh(cfg);
+    if (!d || d.v !== cfg.save.version) return j;
+    if (Number.isInteger(d.section) && d.section >= 1) j.section = d.section;
+    j.hard = d.hard === true;
+    const keys = new Set(kinds(cfg).map((t) => t.key));
+    if (d.shelf && typeof d.shelf === 'object') for (const k of Object.keys(d.shelf)) { const m = d.shelf[k]; if (keys.has(k) && Number.isInteger(m) && m >= 0 && m <= 3) j.shelf[k] = m; }
+    return j;
+  }
+  // 旅が開いているか: 本編の最後のステージを渡りきった
+  const unlocked = (p, defs = Game.stages) => Game.progress.cleared(p, defs[defs.length - 1].id);
+  // 区切りに着いたとき、次の道を選ぶか（けわしい道の分かれ道）
+  const choose = (section, cfg = Game.config) => section % cfg.journey.hardEvery === 0;
+
+  Game.journey = { isLong, isHeavy, lastArea, poolFor, pickStages, kinds, columns, fracOf, material, pickTreasure, put, fresh, parse, unlocked, choose };
+})();
+</script>
+<script>
+// 保存データの読み書き（localStorage）。記録（hoppe-bridge.progress、検め方は progress.parse）、設定（hoppe-bridge.settings）、手本を見たか（hoppe-bridge.tips）、たび（hoppe-bridge.journey、検め方は journey.parse）。
 // 読めない・壊れているときは最初の状態から始める。書けない（容量・プライベートモード）ときは黙って続ける
 (function () {
   const Game = (window.Game = window.Game || {});
@@ -1584,6 +1701,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     storeSettings: (s, cfg = Game.config) => write(cfg.save.settings, s),
     loadTips: (cfg = Game.config) => parseTips(read(cfg.save.tips), cfg),
     storeTips: (t, cfg = Game.config) => write(cfg.save.tips, t),
+    loadJourney: (cfg = Game.config) => Game.journey.parse(read(cfg.save.journey), cfg),
+    storeJourney: (j, cfg = Game.config) => write(cfg.save.journey, j),
   };
 })();
 </script>
@@ -1839,6 +1958,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         ['いたを きって すきまに', 'ぴったり わたそう'],
         ['つなぎめが すくないほど', 'がっしりした はしに なる'],
       ] },
+      // おはなしの続き（13-6 をはじめて渡りきったとき。旅のページの「おはなし」でまた見られる）
+      ending: { pages: [
+        ['たにを わたりきって', 'ほうせきを みつけた!'],
+        ['そばに ふるい ちずが', 'おちている'],
+        ['やまの おくに たからが', 'いっぱい かいてある'],
+        ['もっと おくへ', 'いってみよう!'],
+      ], more: 'つづきを みる' },
       demo: { route: 'はしを タップすると うつれるよ', recut: 'きれはしも だいに のせて きれるよ', merge: 'みぎへ なぞると まとめられるよ', align1: 'ちがう ながさも のせられるよ', align2: 'ひだりへ なぞって そろえよう' },
       merge: '{k}ずつ', limit: 'この はしは {n}まいまで', limitMark: '{n}まいまで', align: 'に そろえる', same: 'この はしは おなじ ながさ だけ',
       sign: { cut: '{d}つに きって {n}まい', and: 'と', wo: 'を', add: 'あわせた ながさ', from: 'から', sub: 'とった ながさ' },
@@ -1847,7 +1973,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       menu: { resume: 'つづける', restart: 'さいしょから', select: 'ステージえらび' },
       stuck: { gap: 'この たにから やりなおそう', start: 'さいしょから やりなおそう' },
       reward: { gems: 'ほうせき ぜんぶ そろった!', stamps: 'あしあと ぜんぶ そろった!' },
-      clear: { title: 'クリア!', next: 'つぎへ', again: 'もういちど', select: 'ステージえらび', gold: 'すくない まいすうで わたると', gold2: 'きんの たね', star: 'ぜんぶ きんなら' },
+      clear: { title: 'クリア!', next: 'つぎへ', again: 'もういちど', select: 'ステージえらび', gem2: 'ギシギシの たにが {n}つ', gem2b: 'つなぎめが すくないと がっしり', gem3: 'いたを あと {n}まい のこせた', gold: 'すくない まいすうで わたると', gold2: 'きんの たね', star: 'ぜんぶ きんなら' },
+      // たび（設計書⑤）
+      journey: { title: 'たび', go: 'つづきから', section: 'くぎり {n}', shelf: 'たからの たな', bridge: 'はし {i}/{n}', next: 'つぎの はし', toSection: 'くぎりへ', on: 'つぎへ', stop: 'やめる', easy: 'やさしい みち', hard: 'けわしい みち', hardTag: 'けわしい みち', fresh: 'あたらしい たから!', up: 'いろが かわった!', have: 'もう もっている', got: 'かたち {n}/{all}', gold: 'きん {n}', gems: 'ほうせき {n}/{all}', back: 'もどる', none: 'まだ ない', tapHint: 'タップで おおきく みえるよ',
+        mats: ['き', 'どう', 'ぎん', 'きん'] },
       // 擬音
       fx: { click: 'カチ', saw: 'ザクッ', put: 'コトン', step: 'トン', fit: 'ピタッ', sturdy: 'がっしり!', creak: 'ギシ', miss: 'スカッ', trip: 'ガッ', kyu: 'キュウ', back: 'スッ', munch: 'もぐっ', pon: 'ポンッ', petta: 'ペタッ' },
     },
@@ -2250,7 +2379,42 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return (baked = b);
   }
 
-  Game.bake = { bake, hamRows, HAM, HW, all, text, textW, advOf, wrap, glyph, glyphRows, hasGlyph, mk, frac, fracW, FRAC_H, fracOf, small, smallW };
+  // ---- たびの宝の板: d 等分の溝、左から k 切れに宝石。w は d で割り切れる幅（中身の幅。外に 1 ドットの縁）、mat は材料 0〜3 ----
+  // empty: 持っていない形（点線の枠だけ）
+  const treasures = new Map();
+  function treasure(k, d, mat, w, h, empty) {
+    const key = [k, d, mat, w, h, empty ? 1 : 0].join();
+    if (treasures.has(key)) return treasures.get(key);
+    const J = Game.config.journey, c = mk(w + 2, h + 2), g = c.getContext('2d'), sw = w / d, INK = '#181425';
+    if (empty) {
+      g.fillStyle = '#5a6988';
+      for (let x = 0; x < w + 2; x += 2) { g.fillRect(x, 0, 1, 1); g.fillRect(x, h + 1, 1, 1); }
+      for (let y = 0; y < h + 2; y += 2) { g.fillRect(0, y, 1, 1); g.fillRect(w + 1, y, 1, 1); }
+      for (let i = 1; i < d; i++) for (let y = 2; y < h; y += 2) g.fillRect(1 + i * sw, y, 1, 1);
+    } else {
+      const M = J.materials[mat], G = J.gem;
+      g.fillStyle = INK; g.fillRect(0, 0, w + 2, h + 2);
+      g.fillStyle = M.base; g.fillRect(1, 1, w, h);
+      g.fillStyle = M.hi; g.fillRect(1, 1, w, 1);
+      g.fillStyle = M.lo; g.fillRect(1, h, w, 1);
+      for (let i = 1; i < d; i++) g.fillRect(1 + i * sw, 1, 1, h); // 溝（切れ目）
+      // 宝石: 切れ目の間（溝を除いた幅 iw）のまん中に、ひし形（狭いときは小さな四角）
+      for (let i = 0; i < k; i++) {
+        const x0 = 2 + i * sw, iw = sw - 1, ih = h - 2, y0 = 2; // どの切れも溝（左の 1 ドット）を除いた同じ幅
+        const r = Math.max(0, Math.min(Math.floor((iw - 1) / 2), Math.floor((ih - 1) / 2), 3)), cx = x0 + Math.floor((iw - 1) / 2), cy = y0 + Math.floor((ih - 1) / 2);
+        if (r === 0) { g.fillStyle = G.base; g.fillRect(x0, y0 + 1, Math.max(1, iw), Math.max(1, ih - 2)); continue; } // 狭い切れ: 上下 1 ドット空けた小さな四角
+        g.fillStyle = '#12162b';
+        for (let dy = -r - 1; dy <= r + 1; dy++) { const hw = r + 1 - Math.abs(dy); if (cy + dy >= 1 && cy + dy <= h) g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+        g.fillStyle = G.base;
+        for (let dy = -r; dy <= r; dy++) { const hw = r - Math.abs(dy); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+        g.fillStyle = G.hi; g.fillRect(cx - Math.max(0, r - 1), cy - Math.max(0, r - 1) + (r > 1 ? 0 : 0), 1, 1);
+      }
+    }
+    treasures.set(key, c);
+    return c;
+  }
+
+  Game.bake = { treasure, bake, hamRows, HAM, HW, all, text, textW, advOf, wrap, glyph, glyphRows, hasGlyph, mk, frac, fracW, FRAC_H, fracOf, small, smallW };
 })();
 </script>
 <script>
@@ -2484,6 +2648,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         case 'fx_pon': play('pon'); jingle('goal'); break;
         case 'fx_reward': jingle(e.kind); break;
         case 'fx_gem': play('gem', { step: e.i }); break;
+        case 'fx_treasure': play('pon'); for (let i = 0; i < 4; i++) play('gem', { step: i, delay: 0.08 + i * 0.07 }); if (e.fresh) jingle('gems'); break; // たびの宝の板: ポン と宝石の音を駆け上がる。新しい形ならごほうびの曲も
       }
     }
 
@@ -2605,7 +2770,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 出来事 → 型の名前（無いものは震わせない）
   const ON = {
     cutn: 'click', cut: 'saw', place: 'place', take: 'take', route: 'route', bench: 'place', unbench: 'take', merge: 'merge', align: 'align',
-    fx_step: 'step', fx_creak: 'creak', fx_fit: 'fit', fx_sturdy: 'sturdy', fx_gem: 'gem', fx_stamp: 'stamp',
+    fx_step: 'step', fx_creak: 'creak', fx_fit: 'fit', fx_sturdy: 'sturdy', fx_gem: 'gem', fx_stamp: 'stamp', fx_treasure: 'sturdyGold',
   };
 
   function create(cfg, vibrate, now) {
@@ -2937,7 +3102,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       R.labels = !!(app.rules && app.rules.stage.mode !== 'overlay');
       sameGlow = app.sameT != null && app.time - app.sameT < cfg.anim.limitGlow ? pulse(app.time - app.sameT, cfg.anim.limitGlow / 2) : 0; // 違う長さで置けなかった: 「同じ長さだけ」の印が光る
       limitGlow = app.limitT != null && app.time - app.limitT < cfg.anim.limitGlow ? pulse(app.time - app.limitT, cfg.anim.limitGlow / 2) : 0; // 上限で置けなかった: 上限の印がゆっくり光る // 切れはしに記号を付けるか（かさねて測るステージでは付けない）
-      drawBack(g, app, app.mode === 'title' || app.mode === 'select' || app.mode === 'story');
+      drawBack(g, app, app.mode === 'title' || app.mode === 'select' || app.mode === 'story' || app.mode === 'section');
+      if (app.journey && app.journey.hard && app.mode !== 'select') { g.fillStyle = 'rgba(38,43,68,0.22)'; g.fillRect(-R.fx, -R.fy, R.Lw, R.Lh); } // けわしい道: 景色を少し暗く
+      if (app.mode === 'section') { drawSection(g, app); g.restore(); return; }
+      if (app.mode === 'shelf') { drawShelf(g, app); g.restore(); return; }
       if (app.mode === 'story') { drawStory(g, app); g.restore(); return; }
       if (app.mode === 'title') { drawTitle(g, app); g.restore(); return; }
       if (app.mode === 'select') { drawSelect(g, app); g.restore(); return; }
@@ -3001,7 +3169,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const pulse = (t, sec = 1.2) => 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / sec);
 
   // 手本（指の絵）を出すか: その操作をまだ一度もしていない間だけ
-  const tip = (app, id) => app.tips && !app.tips.seen[id] && !app.anim && !app.demo && !app.drag && app.mode === 'play' && !app.menu;
+  const tip = (app, id) => app.tips && !app.journey && !app.tips.seen[id] && !app.anim && !app.demo && !app.drag && app.mode === 'play' && !app.menu;
   // 指が (x0, y0) から (x1, y1) へ動いては戻る
   function fingerMove(g, app, x0, y0, x1, y1) {
     const k = Math.min(1, ((app.time * 0.7) % 1) * 1.4);
@@ -3037,11 +3205,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const tri = (x, p, ph) => Math.abs(2 * ((((x + ph) % p) + p) % p) / p - 1); // 0〜1 の山形
   // エリアが進むほど、山が左へ流れて（近い山ほど速く）高く大きくなる。エリアを移ると、背景がなめらかに追いつく
   let backC = null, backKey = '', backPos = null, backT = 0;
+  // 背景の位置（エリアの番号で数える）。旅の間は、最後のエリアの先へ区切りの数だけ進む
+  R.backArea = (app) => {
+    const n = areaCount();
+    if (app.mode === 'section' && app.jsave) return n + app.jsave.section - 1;
+    if (app.journey) return n + app.journey.section - 1;
+    if (app.mode === 'story' && app.storyKind === 'ending') return n + (app.page >= 3 ? 1 : 0);
+    return app.area || 1;
+  };
   const areaCount = () => Game.stages.reduce((m, d) => Math.max(m, d.area), 1);
   function drawBack(g, app, full) {
-    const to = Math.max(0, (app.area || 1) - 1), dt = Math.min(0.1, Math.max(0, app.time - backT));
+    const to = Math.max(0, R.backArea(app) - 1), dt = Math.min(0.1, Math.max(0, app.time - backT));
     backT = app.time;
-    if (backPos == null || app.mode !== 'select') backPos = to; // ステージ選びのときだけ、流れて追いつく
+    if (backPos == null || (app.mode !== 'select' && app.mode !== 'section')) backPos = to; // ステージ選びと区切りの場面だけ、流れて追いつく
     else { backPos += (to - backPos) * (1 - Math.exp(-dt * 3 / Game.config.back.scroll)); if (Math.abs(to - backPos) < 0.002) backPos = to; }
     const pos = Math.round(backPos * 200) / 200;
     const key = [R.Lw, R.Lh, R.fx, R.fy, full ? 1 : 0, pos].join();
@@ -3517,12 +3693,20 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (app.mode === 'select') {
       const S = L.select;
       Game.stages.filter((d) => d.area === app.area).forEach((def, i) => out.push({ id: 'stage:' + def.id, def, x: S.x + (i % S.cols) * (S.w + S.gapX), y: S.y + Math.floor(i / S.cols) * (S.h + S.gapY), w: S.w, h: S.h }));
-      const areas = Math.max(...Game.stages.map((d) => d.area));
+      const areas = areaCount(), jopen = app.progress && Game.journey.unlocked(app.progress);
+      if (app.area > areas) { const JL = L.journey; out.length = 0; out.push(Object.assign({ id: 'journey' }, JL.go), Object.assign({ id: 'shelf', label: lt('journey.shelf') }, JL.shelf)); } // 旅のページ
       if (app.area > 1) out.push(Object.assign({ id: 'areaPrev' }, S.prev));
-      if (app.area < areas) out.push(Object.assign({ id: 'areaNext' }, S.next));
+      if (app.area < areas || (app.area === areas && jopen)) out.push(Object.assign({ id: 'areaNext' }, S.next));
       out.push(Object.assign({ id: 'story', label: lt('select.story') }, S.story));
       out.push(Object.assign({ id: 'sound' }, S.sound)); // 右上の小さな絵のボタン（下の真ん中に大きく置くと、はじめるボタンに見える）
       out.push(Object.assign({ id: 'haptics' }, S.haptics)); // スピーカーの左に、振動の入り切り
+      return out;
+    }
+    if (app.mode === 'shelf') return [Object.assign({ id: 'shelfBack', label: lt('journey.back') }, L.shelf.back)];
+    if (app.mode === 'section') {
+      if (app.time - app.sectionT < cfg.anim.treasure.buttons) return out;
+      const ids = Game.journey.choose(app.treasure.section) ? [['jeasy', 'easy'], ['jhard', 'hard'], ['jstop', 'stop']] : [['jon', 'on'], ['jstop', 'stop']];
+      ids.forEach(([id, k], i) => out.push({ id, x: 24, y: 164 + i * 16, w: 87, h: 13, label: lt('journey.' + k) }));
       return out;
     }
     if (app.menu) {
@@ -3531,6 +3715,12 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
     if (app.mode === 'clear') {
       if (app.time - app.clearT < cfg.anim.clearWait + cfg.anim.gemEvery * 5) return out;
+      if (app.journey) { // たび: 次の橋か、区切りへ
+        const last = app.journey.bi >= app.journey.ids.length - 1, ids = last ? [['jsection', 'toSection']] : [['jnext', 'next'], ['select', 'stop']];
+        ids.forEach(([id, k], i) => out.push({ id, x: 24, y: 62 + i * 16, w: 87, h: 13, label: lt('journey.' + k) }));
+        return out;
+      }
+      if (app.endingDue) { out.push({ id: 'ending', x: 24, y: 62, w: 87, h: 13, label: lt('ending.more') }); return out; } // 本編の最後をはじめて渡りきった: おはなしの続きへ
       const ids = (app.nextId ? ['next'] : []).concat(['again', 'select']);
       ids.forEach((id, i) => out.push({ id, x: 24, y: 62 + i * 16, w: 87, h: 13, label: lt('clear.' + id) }));
       return out;
@@ -3676,9 +3866,71 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     let at = gx;
     (pieces || []).forEach((w, i) => { wood(g, at, y, w, T, F, i % 2 ? WOOD.piece2 : WOOD.piece, true, i > 0); at += w; });
   }
+  // 古い地図（広げた紙）: 焦げた縁と角の欠け、染み、山、点線の道でつないだ宝の印 ×（いちばん奥の × は大きく光る）
+  function drawMap(g, x, y, w, h, t) {
+    g.fillStyle = INK; g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); // 角は欠ける
+    g.fillStyle = '#b98a4e'; g.fillRect(x + 1, y + 1, w - 2, h - 2);                   // 焦げた縁
+    g.fillStyle = '#e8c48a'; g.fillRect(x + 2, y + 2, w - 4, h - 4);
+    g.fillStyle = '#d9ae72';
+    for (const [u, v, r] of [[0.12, 0.2, 3], [0.7, 0.85, 4], [0.45, 0.12, 2]]) { const cx = x + Math.round(u * w), cy = y + Math.round(v * h); g.fillRect(cx - r, cy - 1, r * 2, 3); g.fillRect(cx - 1, cy - r + 1, 3, r * 2 - 2); }
+    // 山（三角の線）
+    g.fillStyle = '#8a6a4a';
+    for (const [u, v, r] of [[0.18, 0.55, 9], [0.4, 0.4, 13], [0.65, 0.5, 10], [0.85, 0.3, 14]]) { const px = x + Math.round(u * w), py = y + Math.round(v * h); for (let k = 0; k <= r; k++) { g.fillRect(px - k, py + k, 1, 1); g.fillRect(px + k, py + k, 1, 1); } }
+    // 点線の道（2 つ描いて 1 つ空ける）で × をつなぐ
+    const pts = [[0.07, 0.9], [0.3, 0.76], [0.55, 0.64], [0.76, 0.5], [0.9, 0.2]].map(([u, v]) => [x + Math.round(u * w), y + Math.round(v * h)]);
+    g.fillStyle = '#7a4a2a';
+    let n = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      for (let k = 0; k < len; k++, n++) if (n % 3 < 2) g.fillRect(Math.round(ax + ((bx - ax) * k) / len), Math.round(ay + ((by - ay) * k) / len), 1, 1);
+    }
+    pts.slice(1).forEach(([px, py], i) => {
+      const last = i === pts.length - 2, r = last ? 4 : 3;
+      if (last && pulse(t, 1.2) > 0.3) { g.fillStyle = '#ffd84a'; for (const [dx, dy] of [[0, -r - 2], [0, r + 2], [-r - 2, 0], [r + 2, 0]]) g.fillRect(px + dx, py + dy, 1, 1); }
+      g.fillStyle = '#c8321e';
+      for (let k = -r; k <= r; k++) { g.fillRect(px + k, py + k, 2, 1); g.fillRect(px + k, py - k, 2, 1); }
+    });
+  }
+  // 巻いた古い地図（橋の上に落ちている）: 左右に巻き軸、紙に小さな ×
+  function drawScroll(g, x, y) {
+    g.fillStyle = INK; g.fillRect(x, y, 28, 18);
+    g.fillStyle = '#e8c48a'; g.fillRect(x + 3, y + 2, 22, 14);
+    g.fillStyle = '#d9ae72'; g.fillRect(x + 3, y + 14, 22, 2);
+    g.fillStyle = '#8a6a4a'; for (let k = 0; k < 5; k++) { g.fillRect(x + 7 + k, y + 10 - k, 1, 1); g.fillRect(x + 15 - k, y + 10 - k, 1, 1); }
+    g.fillStyle = '#c8321e'; for (let k = -2; k <= 2; k++) { g.fillRect(x + 19 + k, y + 7 + k, 1, 1); g.fillRect(x + 19 + k, y + 7 - k, 1, 1); }
+    for (const rx of [x + 1, x + 25]) { g.fillStyle = '#b98a4e'; g.fillRect(rx, y + 1, 2, 16); g.fillStyle = '#e4a672'; g.fillRect(rx, y + 1, 1, 16); }
+  }
   function drawStory(g, app) {
-    const cfg = Game.config, V = cfg.view, L = cfg.layout, A = B.all(), pg = Math.min(app.page, lt('story.pages').length - 1), t = app.time;
+    const cfg = Game.config, V = cfg.view, L = cfg.layout, A = B.all(), t = app.time, ending = app.storyKind === 'ending';
+    const pages = lt((ending ? 'ending' : 'story') + '.pages'), pg = Math.min(app.page, pages.length - 1);
     const y = 112, gx = L.gapX, ham = (x, k) => g.drawImage(A.hamG[0][k || 'hold'].n, x - 8, y + L.footDy - 16);
+    if (ending) {
+      if (pg === 0) {
+        // 渡りきった橋の先で、宝石を抱える
+        miniBridge(g, y, 0, 0);
+        ham(84, 'hold');
+        g.drawImage(A.gem, 96, 76 + Math.round(2 * pulse(t, 1.6)), A.gem.width * 2, A.gem.height * 2);
+        g.drawImage(A.sparkle[Math.floor(t * 2) % 2], 112, 72);
+      } else if (pg === 1) {
+        // 橋の上に、巻いた古い地図が落ちている
+        miniBridge(g, y, 0, 0);
+        ham(40);
+        g.drawImage(A.qBubble, 37, y + L.footDy - 30);
+        drawScroll(g, 66, y - 17);
+      } else if (pg === 2) {
+        // 地図を広げる: 山の奥に宝の印がいっぱい
+        drawMap(g, 10, 52, V.w - 20, 84, t);
+      } else {
+        // 奥の雪山へ走り出す
+        miniBridge(g, y, 0, 0);
+        const k = (t * 0.6) % 1;
+        g.drawImage(A.hamG[0].run[Math.floor(t * 8) % A.hamG[0].run.length].n, Math.round(20 + 90 * k) - 8, y + L.footDy - 16);
+      }
+      panel(g, 6, 160, V.w - 12, 32);
+      pages[pg].forEach((s, i) => center(g, s, 167 + i * 11, '#ffffff'));
+      g.drawImage(A.arrowD, Math.round(V.w / 2) - 3, 196 + Math.round(2 * pulse(t, 0.8)));
+      return;
+    }
     if (pg === 0) {
       // 谷の向こうで宝石が光っている
       miniBridge(g, y, 0, 0);
@@ -3709,15 +3961,24 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       const cr = lt('fx.creak');
       B.text(g, cr + ' ' + cr, gx + 66, 114 + Math.round(pulse(t, 0.9)), '#c0cbdc', INK);
     }
-    const lines = lt('story.pages')[pg];
+    const lines = pages[pg];
     panel(g, 6, 160, V.w - 12, 32);
     lines.forEach((s, i) => center(g, s, 167 + i * 11, '#ffffff'));
     g.drawImage(A.arrowD, Math.round(V.w / 2) - 3, 196 + Math.round(2 * pulse(t, 0.8)));
   }
 
+  // ステージ選びの札でないボタン（矢印・音・振動の絵つき）
+  function smallButton(g, b, app) {
+    const A = B.all();
+    button(g, b, app);
+    if (b.id === 'areaPrev' || b.id === 'areaNext') g.drawImage(b.id === 'areaPrev' ? A.arrowL : A.arrowR, b.x + 3, b.y + 3);
+    if (b.id === 'sound') g.drawImage(app.settings && app.settings.sound === false ? A.spkOff : A.spkOn, b.x + 3, b.y + 3);
+    if (b.id === 'haptics') g.drawImage(app.settings && app.settings.haptics === false ? A.vibOff : A.vibOn, b.x + 3, b.y + 3);
+  }
   // ---- ステージ選び ----
   function drawSelect(g, app) {
     const V = Game.config.view, A = B.all(), P = Game.progress, p = app.progress;
+    if (app.area > areaCount()) { drawJourneyPage(g, app); return; }
     const head = lt('select.area', { n: app.area }), sub = lt('select.sub')[app.area - 1];
     center(g, head, 19, '#fee761');
     center(g, sub, 30, '#c0cbdc');
@@ -3729,7 +3990,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     g.drawImage(A.foot, xs[1], 41); B.text(g, t.stamps + '/' + t.stages, xs[1] + 10, 41, t.stamps === t.stages ? '#fee761' : '#ffffff', INK);
     if (recut) { g.drawImage(A.star, xs[2], 41); B.text(g, t.stars + '/' + t.stages, xs[2] + 10, 41, t.stars === t.stages ? '#fee761' : '#ffffff', INK); }
     for (const b of R.buttons(app)) {
-      if (!b.def) { button(g, b, app); if (b.id === 'areaPrev' || b.id === 'areaNext') g.drawImage(b.id === 'areaPrev' ? A.arrowL : A.arrowR, b.x + 3, b.y + 3); if (b.id === 'sound') g.drawImage(app.settings && app.settings.sound === false ? A.spkOff : A.spkOn, b.x + 3, b.y + 3); if (b.id === 'haptics') g.drawImage(app.settings && app.settings.haptics === false ? A.vibOff : A.vibOn, b.x + 3, b.y + 3); continue; }
+      if (!b.def) { smallButton(g, b, app); continue; }
       const open = P.open(p, b.def.id), e = P.of(p, b.def.id), d = app.drag, on = d && d.kind === 'btn' && d.id === b.id;
       g.fillStyle = INK; g.fillRect(b.x, b.y, b.w, b.h);
       g.fillStyle = !open ? '#262b44' : on ? '#5a6988' : '#3a4466'; g.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
@@ -3741,6 +4002,115 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       g.drawImage(e.stamp ? A.foot : A.footOff, b.x + 42 + ox, b.y + 20);
       if (b.def.recut) g.drawImage(e.star ? A.star : A.starOff, b.x + 47, b.y + 20);
     }
+  }
+
+  // ---- たび: ステージ選びの最後のページ ----
+  function drawJourneyPage(g, app) {
+    const J = Game.journey, js = app.jsave || J.fresh(), all = J.kinds().length, have = Object.keys(js.shelf).length, gold = Object.values(js.shelf).filter((m) => m === 3).length;
+    center(g, lt('journey.title'), 19, '#fee761');
+    center(g, lt('journey.got', { n: have, all }) + '  ' + lt('journey.gold', { n: gold }), 30, '#c0cbdc');
+    for (const b of R.buttons(app)) {
+      if (b.id === 'journey') { // 大きな札: つづきから と区切りの番号
+        const d = app.drag, on = d && d.kind === 'btn' && d.id === b.id;
+        g.fillStyle = INK; g.fillRect(b.x, b.y, b.w, b.h);
+        g.fillStyle = on ? '#5a6988' : '#3e8948'; g.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+        g.fillStyle = on ? '#8b9bb4' : '#63c74d'; g.fillRect(b.x + 1, b.y + 1, b.w - 2, 1);
+        const a = lt('journey.go'), c = lt('journey.section', { n: js.section }) + (js.hard ? '  ' + lt('journey.hardTag') : '');
+        B.text(g, a, b.x + Math.round((b.w - B.textW(a)) / 2), b.y + 7, '#ffffff', INK);
+        B.text(g, c, b.x + Math.round((b.w - B.textW(c)) / 2), b.y + 19, js.hard ? '#feae34' : '#c0cbdc', INK);
+        continue;
+      }
+      smallButton(g, b, app);
+    }
+  }
+
+  // ---- たからの たな: 上に動かない数直線（0〜1 が 120 ドット）、下に大きさの順の柱（同じ大きさを積む）。柱から数直線の本当の位置へ線 ----
+  let shelfL = null;
+  function shelfLayout() {
+    if (shelfL) return shelfL;
+    const J = Game.config.journey, S = Game.config.layout.shelf, cols = Game.journey.columns();
+    // 柱を本当の位置（目盛り）の下に、重ならず、ずれがいちばん小さくなるように並べる（ずれの 2 乗の和。前からの幅を引いた値を、増えていく並びに合わせる）
+    let off = 0;
+    const ys = cols.map((c) => { c.w = Math.max(...c.items.map((t) => J.plankW[t.d])) + 2; c.tx = S.pad + Math.round(c.v * S.lineLen); const y = c.tx - Math.floor(c.w / 2) - off; c.off = off; off += c.w + S.gap; return y; });
+    const blocks = [];
+    for (const y of ys) { blocks.push({ sum: y, n: 1 }); while (blocks.length > 1 && blocks[blocks.length - 2].sum / blocks[blocks.length - 2].n > blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n) { const b = blocks.pop(); blocks[blocks.length - 1].sum += b.sum; blocks[blocks.length - 1].n += b.n; } }
+    let i = 0;
+    for (const b of blocks) for (let k = 0; k < b.n; k++, i++) cols[i].x = Math.max(S.pad - 4, Math.round(b.sum / b.n)) + cols[i].off;
+    for (let k = 1; k < cols.length; k++) cols[k].x = Math.max(cols[k].x, cols[k - 1].x + cols[k - 1].w + S.gap); // 丸めのずれ
+    for (const c of cols) c.items.forEach((t, j) => { t.w = J.plankW[t.d] + 2; t.h = J.plankH + 2; t.x = c.x + Math.floor((c.w - t.w) / 2); t.y = S.top + j * S.step; });
+    const last = cols[cols.length - 1];
+    return (shelfL = { cols, total: Math.max(last.x + last.w, S.pad + S.lineLen) + S.pad });
+  }
+  R.shelfClamp = (v) => Math.max(0, Math.min(shelfLayout().total - Game.config.view.w, Math.round(v)));
+  R.shelfCenter = (key) => { for (const c of shelfLayout().cols) if (c.items.some((t) => t.key === key)) return R.shelfClamp(c.x + c.w / 2 - Game.config.view.w / 2); return 0; };
+  R.shelfHit = (app, x, y) => {
+    for (const c of shelfLayout().cols) for (const t of c.items) if (x >= t.x - app.shelfX - 1 && x < t.x - app.shelfX + t.w + 1 && y >= t.y - 1 && y < t.y + t.h + 1) return t;
+    return null;
+  };
+  function drawShelf(g, app) {
+    const cfg = Game.config, V = cfg.view, S = cfg.layout.shelf, J = cfg.journey, sh = (app.jsave || Game.journey.fresh()).shelf, Lo = shelfLayout(), sx = app.shelfX || 0;
+    g.fillStyle = '#262b44'; g.fillRect(-R.fx, -R.fy, R.Lw, R.Lh);
+    center(g, lt('journey.shelf'), 5, '#fee761');
+    // 数直線（柱と一緒に動く）: 0 と 1 に長い目盛り、柱の大きさに短い目盛り（持っている柱は黄色）
+    const lx = (v) => S.pad + Math.round(v * S.lineLen) - sx, xa = -R.fx - 4, xb = V.w + R.fx + 4;
+    g.fillStyle = '#8b9bb4'; g.fillRect(Math.max(xa, lx(0)), S.lineY, Math.min(xb, lx(1) + 1) - Math.max(xa, lx(0)), 1);
+    for (const v of [0, 1]) { g.fillRect(lx(v), S.lineY - 3, 1, 7); B.small(g, v, lx(v) - 1, S.lineY - 10, '#c0cbdc'); }
+    for (const c of Lo.cols) { g.fillStyle = c.items.some((t) => sh[t.key] != null) ? '#fee761' : '#5a6988'; g.fillRect(lx(c.v), S.lineY - 2, 1, 5); }
+    // 柱と、柱の分数から数直線の本当の位置への線
+    for (const c of Lo.cols) {
+      const cx = c.x - sx + Math.floor(c.w / 2);
+      if (cx < xa - c.w || cx > xb + c.w) continue;
+      const own = c.items.some((t) => sh[t.key] != null), tx = lx(c.v), y0 = S.labelY - 3, y1 = S.lineY + 3;
+      g.fillStyle = own ? 'rgba(254,231,97,0.55)' : 'rgba(139,155,180,0.35)';
+      for (let y = y1; y <= y0; y++) g.fillRect(Math.round(tx + ((cx - tx) * (y - y1)) / Math.max(1, y0 - y1)), y, 1, 1);
+      const fw = B.fracW(c.n, c.d);
+      B.frac(g, c.n, c.d, cx - Math.floor(fw / 2), S.labelY, own ? '#ffffff' : '#5a6988');
+      for (const t of c.items) {
+        const m = sh[t.key];
+        g.drawImage(B.treasure(t.k, t.d, m == null ? 0 : m, J.plankW[t.d], J.plankH, m == null), t.x - sx, t.y);
+        if (app.shelfPick === t.key) { g.fillStyle = '#fee761'; const X = t.x - sx - 2, Y = t.y - 2; g.fillRect(X, Y, t.w + 4, 1); g.fillRect(X, Y + t.h + 3, t.w + 4, 1); g.fillRect(X, Y, 1, t.h + 4); g.fillRect(X + t.w + 3, Y, 1, t.h + 4); }
+      }
+    }
+    // どこを見ているか（下の細い帯）
+    const bw = Math.max(8, Math.round((V.w - 16) * V.w / Lo.total)), bx = 8 + Math.round((V.w - 16 - bw) * sx / Math.max(1, Lo.total - V.w));
+    g.fillStyle = '#3a4466'; g.fillRect(8, 140, V.w - 16, 2); g.fillStyle = '#8b9bb4'; g.fillRect(bx, 140, bw, 2);
+    // 選んだ宝を大きく
+    const pick = app.shelfPick && Game.journey.kinds().find((t) => t.key === app.shelfPick), y = S.detailY;
+    panel(g, 4, y, V.w - 8, 62);
+    if (!pick) {
+      const all = Game.journey.kinds().length, have = Object.keys(sh).length, gold = Object.values(sh).filter((m) => m === 3).length;
+      center(g, lt('journey.got', { n: have, all }) + '  ' + lt('journey.gold', { n: gold }), y + 12, '#ffffff');
+      center(g, lt('journey.tapHint'), y + 32, '#c0cbdc');
+    } else {
+      const m = sh[pick.key], img = B.treasure(pick.k, pick.d, m == null ? 0 : m, 120, 12, m == null);
+      g.drawImage(img, Math.round((V.w - img.width) / 2), y + 8);
+      const name = m == null ? lt('journey.none') : lt('journey.mats')[m], fw = B.fracW(pick.k, pick.d), tw = fw + 4 + B.textW(name), x0 = Math.round((V.w - tw) / 2);
+      B.frac(g, pick.k, pick.d, x0, y + 30, '#ffffff');
+      B.text(g, name, x0 + fw + 4, y + 34, m == null ? '#8b9bb4' : J.materials[m].hi, INK);
+    }
+    for (const b of R.buttons(app)) button(g, b, app);
+  }
+
+  // ---- たび: 区切りに着いた。宝の板が落ちてきて、新しい形・色が変わった・もう持っている ----
+  function drawSection(g, app) {
+    const cfg = Game.config, V = cfg.view, AT = cfg.anim.treasure, tr = app.treasure, t = app.time - app.sectionT;
+    if (!tr) return;
+    panel(g, 4, 24, V.w - 8, 132);
+    center(g, lt('journey.section', { n: tr.section }), 30, '#fee761');
+    if (tr.hard) center(g, lt('journey.hardTag'), 41, '#feae34');
+    center(g, lt('journey.gems', { n: tr.gems, all: tr.all }), tr.hard ? 52 : 44, '#c0cbdc');
+    const T = tr.t, py = 76;
+    if (t < AT.drop) return;
+    if (!T) { center(g, lt('journey.have'), py + 8, '#ffffff'); return; }
+    const u = Math.min(1, (t - AT.drop) / AT.fall), bounce = u < 1 ? -40 * (1 - u) * (1 - u) : 0;
+    const mat = !T.isNew && t < AT.color ? T.from : T.mat, img = B.treasure(T.k, T.d, mat, 120, 12);
+    g.drawImage(img, Math.round((V.w - img.width) / 2), Math.round(py + bounce));
+    if (u < 1) return;
+    const fw = B.fracW(T.k, T.d), mats = lt('journey.mats'), name = mats[mat];
+    B.frac(g, T.k, T.d, Math.round((V.w - fw) / 2) - Math.ceil((B.textW(name) + 3) / 2), py + 19, '#ffffff');
+    B.text(g, name, Math.round((V.w + fw) / 2) - Math.ceil((B.textW(name) + 3) / 2) + 3, py + 23, cfg.journey.materials[mat].hi, INK);
+    if (t >= AT.color) center(g, lt(T.isNew ? 'journey.fresh' : 'journey.up'), py + 38, '#fee761');
+    if (t >= AT.buttons) for (const b of R.buttons(app)) button(g, b, app, b.id === 'jhard' ? '#a05a1c' : b.id === 'jon' || b.id === 'jeasy' ? '#3e8948' : null);
   }
 
   // ---- クリア: たねを吐き出し、宝石を 1 つずつ数える ----
@@ -3755,7 +4125,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (t < AN.clearWait) return;
     const y = 24;
     panel(g, 8, y, V.w - 16, 92);
-    center(g, lt('clear.title'), y + 6, '#fee761');
+    center(g, app.journey ? lt('journey.bridge', { i: app.journey.bi + 1, n: app.journey.ids.length }) + '  ' + lt('clear.title') : lt('clear.title'), y + 6, '#fee761');
     if (o) {
       const ox = app.def.recut ? -6 : 0; // 編 2 は星の分だけ左へ
       for (let i = 0; i < 3; i++) {
@@ -3768,9 +4138,25 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
     for (const b of R.buttons(app)) button(g, b, app, b.id === 'next' ? '#3e8948' : null);
     if (app.reward) drawReward(g, app);
+    else if (o && o.gems[0] && (!o.gems[1] || !o.gems[2]) && t >= AN.clearWait + AN.gemEvery * 6) drawGemHint(g, app);
     else if (o && app.def.recut && !o.star && t >= AN.clearWait + AN.gemEvery * 6) drawStarHint(g, app);
   }
   // 編 2 で星を取れなかったとき: 谷ごとのたね（金か）と、星の条件を、クリアの札の下に出す（「がっしり」と星の違いが伝わらなかった）
+  // 取れなかった宝石のわけ（2 つめ: ギシギシの谷があった / 3 つめ: 板をあと何枚残せたか）。宝石の絵と 1 行ずつ
+  function drawGemHint(g, app) {
+    const A = B.all(), W = RW(), o = app.result, s = app.rules, rows = [];
+    if (!o.gems[1]) rows.push([lt('clear.gem2', { n: s.sturdy.filter((x) => !x).length }), lt('clear.gem2b')]);
+    if (!o.gems[2]) rows.push([lt('clear.gem3', { n: s.stage.keep - s.hand.boards }), null]);
+    const h = 8 + rows.reduce((a, r) => a + (r[1] ? 20 : 11), 0);
+    panel(g, W.x, W.y, W.w, h);
+    let y = W.y + 5;
+    for (const [a, b2] of rows) {
+      const w = B.textW(a), x = Math.round((Game.config.view.w - w - 10) / 2);
+      g.drawImage(A.gemOff, x, y + 1); B.text(g, a, x + 10, y, '#ffffff', INK);
+      if (b2) { center(g, b2, y + 10, '#c0cbdc'); y += 9; }
+      y += 11;
+    }
+  }
   function drawStarHint(g, app) {
     const A = B.all(), W = RW(), gold = app.rules.gold, n = gold.length, x0 = Math.round(Game.config.view.w / 2 - (n * 10 - 3) / 2);
     panel(g, W.x, W.y, W.w, 50);
@@ -3849,7 +4235,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 // わたる の歩き・落ちるは、ここが時間を持つ（ルールは一瞬で進む）。
 // 操作: 板の上を横になぞって切る数を決める / 板を上から下へ横切って切る / 切れはしをつまんで谷へ運ぶ / 探検家を右へ引いて わたる
 // 画面: title → select（ステージ選び）→ play → clear。記録（宝石・足あと）は渡りきったときに保存する。
-// URL（確かめ用）: ?stage=1-4 でそのステージから始める / ?seed=123 で数字を決める種 / ?fix=1 で一例の数字 / ?mode=hand で立て札の形 / ?nosave=1 で保存しない / ?open=1 で全部のステージを開く（保存しない）
+// たび（設計書⑤）: 本編の最後のステージを渡りきると、ステージ選びのエリアの次のページに出る。区切り（橋 3 本）ごとに宝の板をもらう。記録は hoppe-bridge.journey
+// URL（確かめ用）: ?journey=7 で旅の区切り 7 から（全部開いて、保存しない） / ?shelf=all で棚を全部埋めて見る / ?ending=1 でおはなしの続き / ?stage=1-4 でそのステージから始める / ?seed=123 で数字を決める種 / ?fix=1 で一例の数字 / ?mode=hand で立て札の形 / ?nosave=1 で保存しない / ?open=1 で全部のステージを開く（保存しない）
 (function () {
   const Game = (window.Game = window.Game || {});
   const cfg = Game.config, RU = Game.rules, L = cfg.layout, AN = cfg.anim;
@@ -3858,7 +4245,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const HOME = 7; // 探検家が待つ場所（左の踏み板の上。体の真ん中の x）
   // OPEN: 確かめ用。全部のステージを開いた状態で始める（保存はしない）。?open=1 か、確かめ用のファイル（dist/test-open.html）
   const OPEN = q.get('open') === '1' || !!window.HB_TEST_OPEN;
-  const P = Game.progress, SV = Game.save, NOSAVE = q.get('nosave') === '1' || OPEN;
+  const P = Game.progress, SV = Game.save, J = Game.journey, NOSAVE = q.get('nosave') === '1' || OPEN || q.has('journey') || q.has('shelf') || q.has('ending');
+  const AREAS = Math.max(...Game.stages.map((d) => d.area)); // 旅のページは AREAS + 1
   // REWARD: 確かめ用。渡りきるたびに、エリアを集めきったときのごほうび（宝石と足あと）を見せる。?reward=1 か、確かめ用のファイル
   const REWARD = () => q.get('reward') === '1' || !!window.HB_TEST_REWARD || app.testReward;
 
@@ -3878,6 +4266,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     cutFx: null,             // 切った直後の切れはし { t0, n, len, x, y, overlay }
     placeT: -1, clearT: 0, gemN: 0, // 置いた時刻（沈む）、クリアした時刻、数え終えた宝石の数
     rewards: [], reward: null, // クリアの画面で見せる、エリアを集めきったごほうび（'gems' | 'stamps' の列）と、いま見せているもの { kind, t0, n }
+    jsave: null,             // たびの記録（journey.parse の形）
+    journey: null,           // 旅の途中: { section, hard, ids, bi, results, fracs, cur, seed }（ids: 区切りの橋の型、bi: いまの橋、cur: いまの橋で渡った谷の宝の形）
+    treasure: null, sectionT: 0, // 区切りの場面: { t: もらう宝 | null, mat, section, hard, gems, all }、場面に入った時刻
   });
 
   // ステージに入る: 数字を決める（前に遊んだのと同じにはしない）
@@ -3892,8 +4283,36 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (q.get('mode') === 'hand') app.stage.mode = 'hand';
     start();
   }
+  // たび: 次の区切り（保存の section と hard）の橋 3 本を選んで、1 本目へ
+  function enterJourney() {
+    const js = app.jsave, seed = (Math.random() * 0x7fffffff) | 0;
+    app.journey = { section: js.section, hard: js.hard, ids: J.pickStages(js.section, js.hard, seed), bi: 0, results: [], fracs: [], cur: [], seed };
+    app.area = AREAS + 1;
+    enterBridge();
+  }
+  // 旅の橋: 本編の型で数字を作る（本編の記録には入れない）
+  function enterBridge() {
+    const jr = app.journey, def = Game.stages.find((d) => d.id === jr.ids[jr.bi]);
+    const seed = q.has('seed') ? +q.get('seed') | 0 : (Math.random() * 0x7fffffff) | 0;
+    app.def = def;
+    app.stage = Game.gen.make(q.get('fix') === '1' ? Object.assign({}, def, { fixed: true }) : def, seed, null);
+    start();
+  }
+  // 区切りに着いた: 材料と宝を決めて棚に入れ、次の区切りを保存する（場面を見る前に保存するので、閉じても宝は残る）
+  function finishSection() {
+    const jr = app.journey, js = app.jsave;
+    const mat = J.material(jr.results, jr.hard), t = J.pickTreasure(jr.fracs, mat, js.shelf, jr.seed + jr.section);
+    if (t) J.put(js.shelf, t.key, t.mat);
+    const gems = jr.results.reduce((a, r) => a + r.gems.filter(Boolean).length, 0);
+    app.treasure = { t, mat, section: jr.section, hard: jr.hard, gems, all: jr.results.length * 3 };
+    js.section = jr.section + 1; js.hard = false;
+    if (!NOSAVE) SV.storeJourney(js);
+  }
+  function leaveJourney() { app.journey = null; app.area = AREAS + 1; }
+
   // さいしょから（数字は変えない）
   function start() {
+    if (app.journey) app.journey.cur = [];
     app.rules = RU.start(structuredClone(app.stage));
     app.mode = 'play'; app.menu = false; app.result = null; app.reward = null; app.rewards = []; app.anim = null; app.drag = null; app.cutFx = null; app.demo = null; app.mergeFx = null; app.mergeNoT = -9; app.limitT = -9; app.alignFx = null; app.alignNoT = -9; app.sameT = -9; app.flies = [];
     if (app.fx) app.fx.clear();
@@ -3916,7 +4335,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       else if (e.type === 'align') { seenTip('align'); app.cutT = app.time; app.slashT = app.time; app.alignFx = { t0: app.time, len: e.len, c0: (e.counts[0] * e.n) / e.from[0], fit: false }; }
       else if (e.type === 'alignNo') app.alignNoT = app.time;
       else if (e.type === 'same') app.sameT = app.time;
-      else if (e.type === 'passed') { const g = app.rules.stage.gaps[e.gi]; if ((g.fork || [g]).some((f) => f.limit)) seenTip('limit'); if ((g.fork || [g]).some((f) => f.same)) seenTip('same'); }
+      else if (e.type === 'passed') { if (app.journey) { const f = J.fracOf(e.pieces); if (f) app.journey.cur.push(f); } const g = app.rules.stage.gaps[e.gi]; if ((g.fork || [g]).some((f) => f.limit)) seenTip('limit'); if ((g.fork || [g]).some((f) => f.same)) seenTip('same'); }
       if (e.type === 'cutn') app.cutT = app.time;
       else if (e.type === 'place') app.placeT = app.time;
       else if (e.type === 'cross') startCross(e);
@@ -4003,9 +4422,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     Object.assign(app.ham, { x: HOME, y: 0, pose: 'idle', bubble: null, skull: false, visible: true });
     if (app.rules.done) {
       app.mode = 'clear'; app.clearT = app.time; app.gemN = 0; emit({ type: 'fx_pon' });
+      // たび: 本編の記録には入れない。区切りの 3 本目なら、宝を決める
+      if (app.journey) {
+        const jr = app.journey;
+        jr.results.push({ gems: app.result.gems, star: app.result.star, recut: !!app.def.recut });
+        jr.fracs.push(...jr.cur); jr.cur = [];
+        app.rewards = []; app.reward = null; app.nextId = null;
+        if (jr.bi >= jr.ids.length - 1) finishSection();
+        return;
+      }
       // 記録する（前に取った宝石と足あとは消えない）。この記録でエリアの宝石・足あとがそろったら、ごほうびを見せる
-      const area = app.def.area, before = P.total(app.progress, area);
+      const area = app.def.area, before = P.total(app.progress, area), wasOpen = J.unlocked(app.progress);
       P.record(app.progress, app.def.id, app.result);
+      if (!wasOpen && J.unlocked(app.progress)) app.endingDue = true; // 本編の最後をはじめて渡りきった
       const after = P.total(app.progress, area), full = (t, k) => (k === 'gems' ? t.gems === t.stages * 3 : t.stamps === t.stages);
       app.rewards = ['gems', 'stamps'].filter((k) => REWARD() || (!full(before, k) && full(after, k)));
       app.reward = null;
@@ -4039,7 +4468,11 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // ---- 指 ----
   // 切る数: 板の上を横になぞる（左へ＝細かく） / 切る: 板を上から下へ横切る / 運ぶ: 切れはしをつまんで谷へ / わたる: 探検家を右へ引く
   // わたる の引き始めは、画面の左端から探検家の前まで受ける（端のジェスチャーを避けて、探検家の前から引ける）
-  const hamRect = () => ({ x: -Game.render.fx, y: L.deckY + Game.render.routeDy(app.rules) - L.ham.h, w: Game.render.fx + L.ham.w, h: L.ham.h - 4 });
+  // わたる を引き始められる範囲: 探検家の上にも広げる（up）。分かれ道の下の道では広げない（上の道の橋をタップして移る所と重なるため）
+  const hamRect = () => {
+    const up = RU.fork(app.rules) && app.rules.route === 1 ? 0 : L.ham.up;
+    return { x: -Game.render.fx, y: L.deckY + Game.render.routeDy(app.rules) - L.ham.h - up, w: Game.render.fx + L.ham.w, h: L.ham.h - 4 + up };
+  };
   function doCut(s) {
     const b = Game.render.boardRect(s), overlay = RU.overlay(s), ev = RU.cut(s);
     const c = ev.find((e) => e.type === 'cut');
@@ -4055,6 +4488,17 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       app.drag = null;
       app.swipe = app.mode === 'select' && !app.menu ? { x0: x, y0: y } : null; // ステージ選び: 横にスワイプしてエリアのページを移る
       if (!app.anim || app.menu) for (const b of R.buttons(app)) if (inside(b, x, y, 2)) { app.drag = { kind: 'btn', id: b.id }; return; }
+    }
+    // たからの たな: 横になぞって動かす。動かさずに離したら、触った宝を選ぶ（下に大きく見せる）
+    if (app.mode === 'shelf') {
+      const sd = app.shelfDrag;
+      if (e.type === 'down' && !app.drag) { app.shelfDrag = { x0: x, sx0: app.shelfX }; return; }
+      if (e.type === 'move' && sd) { app.shelfX = R.shelfClamp(sd.sx0 - (x - sd.x0)); return; }
+      if ((e.type === 'up' || e.type === 'cancel') && sd) {
+        app.shelfDrag = null;
+        if (e.type === 'up' && Math.abs(x - sd.x0) <= L.tapSlop) { const it = R.shelfHit(app, x, y); if (it) { app.shelfPick = it.key; app.audio.play('click', { step: 3 }); } }
+        return;
+      }
     }
     if (app.mode !== 'play' || app.menu) {
       const d0 = app.drag;
@@ -4180,11 +4624,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function press(b) {
     const s = app.rules;
     app.audio.play('click', { step: 2 });
-    if (b.id === 'start') { app.mode = app.tips.seen.story ? 'select' : 'story'; app.page = 0; }
+    if (b.id === 'start') { app.mode = app.tips.seen.story ? 'select' : 'story'; app.page = 0; app.storyKind = 'story'; }
     else if (b.id === 'areaPrev') app.area--;
     else if (b.id === 'areaNext') app.area++;
-    else if (b.id === 'story') { app.mode = 'story'; app.page = 0; }
-    else if (b.id === 'page') { if (++app.page >= Game.lang.t('story.pages').length) { seenTip('story'); app.mode = 'select'; } }
+    else if (b.id === 'story') { app.mode = 'story'; app.page = 0; app.storyKind = app.area > AREAS ? 'ending' : 'story'; } // 旅のページの「おはなし」は続きのほう
+    else if (b.id === 'ending') { app.endingDue = false; app.mode = 'story'; app.page = 0; app.storyKind = 'ending'; app.reward = null; app.rewards = []; app.fx.clear(); }
+    else if (b.id === 'page') {
+      const ending = app.storyKind === 'ending';
+      if (++app.page >= Game.lang.t((ending ? 'ending' : 'story') + '.pages').length) { if (!ending) seenTip('story'); app.mode = 'select'; if (ending) app.area = AREAS + 1; }
+    }
     else if (b.id.startsWith('stage:')) { if (P.open(app.progress, b.def.id)) enter(b.def.id); else app.audio.play('deny'); }
     else if (b.id === 'sound') { app.settings.sound = !app.settings.sound; cfg.audio.enabled = app.settings.sound; if (!NOSAVE) SV.storeSettings(app.settings); app.audio.play('click', { step: 4 }); }
     else if (b.id === 'haptics') { app.settings.haptics = !app.settings.haptics; app.haptics.setEnabled(app.settings.haptics); if (!NOSAVE) SV.storeSettings(app.settings); if (app.settings.haptics) app.haptics.play('place'); }
@@ -4193,7 +4641,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     else if (b.id === 'menu') app.menu = true;
     else if (b.id === 'resume') app.menu = false;
     else if (b.id === 'restart' || b.id === 'again') { start(); emit({ type: 'fx_back' }); }
-    else if (b.id === 'select') { app.mode = 'select'; app.reward = null; app.rewards = []; app.menu = false; app.anim = null; app.demo = null; app.fx.clear(); }
+    else if (b.id === 'journey') enterJourney();
+    else if (b.id === 'shelf') { app.mode = 'shelf'; app.shelfDrag = null; const t = app.treasure && app.treasure.t; app.shelfPick = t ? t.key : null; app.shelfX = t ? Game.render.shelfCenter(t.key) : 0; } // さっきもらった宝があれば、それを選んで見せる
+    else if (b.id === 'shelfBack') app.mode = 'select';
+    else if (b.id === 'jnext') { app.journey.bi++; enterBridge(); }
+    else if (b.id === 'jsection') { app.mode = 'section'; app.sectionT = app.time; app.treasureFx = false; }
+    else if (b.id === 'jon') enterJourney();
+    else if (b.id === 'jeasy' || b.id === 'jhard') { app.jsave.hard = b.id === 'jhard'; if (!NOSAVE) SV.storeJourney(app.jsave); enterJourney(); }
+    else if (b.id === 'jstop') { leaveJourney(); app.mode = 'select'; }
+    else if (b.id === 'select') { if (app.journey) leaveJourney(); app.mode = 'select'; app.reward = null; app.rewards = []; app.menu = false; app.anim = null; app.demo = null; app.fx.clear(); }
     else if (b.id === 'next') enter(app.nextId);
   }
 
@@ -4207,7 +4663,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function tickDemo(dt) {
     const s = app.rules;
     if (!app.demo) {
-      if (app.mode === 'play' && !app.menu && !app.anim && !app.drag && !app.demoDone && !app.tips.seen.route && RU.fork(s) && s.bridge.length === 0) { app.demo = { t: 0, step: 0, from: s.route }; app.demoDone = true; }
+      if (app.mode === 'play' && !app.journey && !app.menu && !app.anim && !app.drag && !app.demoDone && !app.tips.seen.route && RU.fork(s) && s.bridge.length === 0) { app.demo = { t: 0, step: 0, from: s.route }; app.demoDone = true; }
       return;
     }
     const d = app.demo, D = AN.demo;
@@ -4244,6 +4700,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         while (app.reward.n < k) { app.reward.n++; emit({ type: 'fx_stamp' }); }
       }
     }
+    // 区切り: 宝の板が出てくるところで ポン
+    if (app.mode === 'section' && !app.treasureFx && app.time - app.sectionT >= AN.treasure.drop) { app.treasureFx = true; emit({ type: 'fx_treasure', fresh: !!(app.treasure.t && app.treasure.t.isNew) }); }
     app.fx.update(dt);
   }
 
@@ -4256,7 +4714,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 遊んでいる間は画面を暗くしない（Wake Lock）。隠れると外れるので、戻ったときと触ったときに取り直す。ない端末では何もしない
   let wake = null, waking = false;
   function keepAwake() {
-    const want = app.mode === 'play' || app.mode === 'clear';
+    const want = app.mode === 'play' || app.mode === 'clear' || app.mode === 'section';
     if (!want) { if (wake) { const w = wake; wake = null; try { w.release().catch(() => {}); } catch (e) { /* 外せなくてもよい */ } } return; }
     if (wake || waking || typeof navigator === 'undefined' || !navigator.wakeLock || document.hidden) return;
     waking = true;
@@ -4279,12 +4737,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     app.progress = NOSAVE ? P.fresh() : SV.loadProgress();
     app.settings = NOSAVE ? { sound: true, haptics: true } : SV.loadSettings();
     app.tips = NOSAVE ? { seen: {} } : SV.loadTips();
+    app.jsave = NOSAVE ? J.fresh() : SV.loadJourney();
     cfg.audio.enabled = app.settings.sound;
     app.haptics = Game.haptics.create(cfg);
     app.haptics.setEnabled(app.settings.haptics);
     if (OPEN) { for (const d of Game.stages) P.record(app.progress, d.id, { gems: [true, false, false], stamp: false }); app.tips.seen.story = true; }
     // ステージ選びは、開いているいちばん先のステージのエリアから
     for (const d of Game.stages) if (P.open(app.progress, d.id)) app.area = d.area;
+    // ?ending=1: おはなしの続きを見る（全部開いて、保存しない）
+    if (q.get('ending') === '1') { for (const d of Game.stages) P.record(app.progress, d.id, { gems: [true, false, false], stamp: false }); app.tips.seen.story = true; app.mode = 'story'; app.storyKind = 'ending'; app.page = 0; }
+    // ?shelf=all: 棚を全部埋めて見る（材料は種でばらばら。保存しない）
+    if (q.get('shelf') === 'all') { const o = { rng: 7 }; for (const t of J.kinds()) app.jsave.shelf[t.key] = Game.rng.int(o, 4); for (const d of Game.stages) P.record(app.progress, d.id, { gems: [true, false, false], stamp: false }); app.tips.seen.story = true; app.area = AREAS + 1; app.mode = 'shelf'; app.shelfX = 0; }
+    if (q.has('journey')) { for (const d of Game.stages) P.record(app.progress, d.id, { gems: [true, false, false], stamp: false }); app.tips.seen.story = true; app.jsave.section = Math.max(1, +q.get('journey') | 0); enterJourney(); }
     if (q.has('stage')) { for (const d of Game.stages) { if (d.id === q.get('stage')) break; P.record(app.progress, d.id, { gems: [true, false, false], stamp: false }); } enter(q.get('stage')); }
     let last = performance.now();
     const frame = (now) => {
@@ -4292,7 +4756,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       last = now;
       if (!app.manual) update(dt);
       // 曲: クリアの画面では流さない（ゴールとごほうびの短い曲を聞かせる）。音を消しているときも
-      app.audio.music(app.settings.sound && app.mode !== 'clear' ? 'main' : null);
+      app.audio.music(app.settings.sound && app.mode !== 'clear' && app.mode !== 'section' ? 'main' : null);
       app.audio.tick();
       Game.render.draw(app);
       requestAnimationFrame(frame);
@@ -4303,7 +4767,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // テスト用: 実時間に関係なく進める
   Game.debug = {
     step(sec) { app.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) update(1 / 60); Game.render.draw(app); },
-    start, enter, input: onInput, setHidden,
+    start, enter, enterJourney, input: onInput, setHidden,
   };
 
   boot();
