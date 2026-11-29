@@ -253,15 +253,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     speedrun: { version: 1, key: 'hoppe-dive.speedrun', quitSec: 2 },
 
     // 操作説明（キャンプの あそびかた のページとタイトル）。設計書: docs/specs/2026-11-03-hoppe-dive-howto-design.md
-    // rows の scene: 見本の場面（0 ジャンプ / 1 よこに はらう / 2 たてに はらう）。sub: 灰色の添え書き。文は text.js の howto（rows[i] がこの行。after: 場面 1・2 の添え書き）
+    // rows の scene: 見本の場面（0 ジャンプ / 1 よこに はらう / 2 たてに はらう / 3 1かいに 1つ＝はらって離しても跳ばない、もう一度はらってから、タップで跳ぶ。
+    // 4 は 3 のたて向き＝レーンのヒントだけ）。sub: 灰色の添え書き。文は text.js の howto（rows[i] がこの行。after: 場面 1〜3 の添え書き）
+    // sec: 場面ごとの秒（あそびかたのページは 0〜pageScenes-1 を順に回す。ヒントは 1 つの場面を繰り返す）
     howto: {
-      rows: [{ scene: 0 }, { scene: 0, sub: true }, { scene: 1 }, { scene: 2 }, {}, {}, { sub: true }],
+      rows: [{ scene: 0 }, { scene: 0, sub: true }, { scene: 1 }, { scene: 2 }, { scene: 3 }, {}, { sub: true }],
+      sec: [2.4, 2.4, 2.4, 3.6, 3.6], pageScenes: 4,
     },
 
     // 演出・音
     fx: { shakeMax: 2, popSec: 0.5, pullSec: 0.14 }, // pullSec: じしゃくで宝が吸い寄せられる時間（絵だけ）
     audio: { enabled: true, volume: 0.5, bgmVolume: 0.6, seedResetSec: 1.0, key: 'hoppe-dive.sound' }, // key: 音のオン・オフ（タイトルで切り替え。曲も止まる）
-    input: { swipePx: 24, controlFrom: 1 / 3 },
+    input: { swipePx: 24, reswipePx: 32, controlFrom: 1 / 3 }, // reswipePx: はらったあと別の向きへこれだけ滑ったら「はなして もう1かい」（同じ向きへ滑り続けるのは数えない）
     // オープニング（おはなし。4 枚の紙芝居）。設計書: docs/specs/2026-11-04-hoppe-dive-opening-design.md
     // 文は text.js の story（1 枚 2 行、1 行は textBox.story に収める）。cps: 1 秒に出す字の数。fadeSec: めくったときに明るくなるまで
     story: {
@@ -277,8 +280,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     tips: {
       version: 1, key: 'hoppe-dive.tips', closeSec: 0.5,
       order: ['move', 'lane'],
-      move: { scene: 1, sub: [2] },
-      lane: { scene: 2, sub: [2] },
+      move: { scene: 3, sub: [] },
+      lane: { scene: 4, sub: [] },
       // レアイベント: はじめて起きたとき（rare_start）に出す。rare: 見本に出すイベント
       rare: ['pup', 'fly', 'mimic'],
       pup: { rare: 'pup', sub: [] },
@@ -295,7 +298,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       speedCard: { w: 53, lines: 2, y: 27, lh: 8, en: { y: 26 } },
       achDesc: { w: 173, lines: 2, y: 12, lh: 7, nameY: 3, en: { y: 10, lh: 8, nameY: 2 } },
       story: { w: 179, lines: 2 },
-      tipLine: { w: 96, lines: 4 },
+      tipLine: { w: 96, lines: 5 }, // 5 行のときは行の間を 12 → 10 に詰める（render の drawTip）
     },
     lang: { key: 'hoppe-dive.lang' }, // 選んだ言語（ja / en）。ほかの保存とは別のキー
 
@@ -306,7 +309,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       enabled: true,
       minGap: 40,
       cut: ['hit', 'hitFatal', 'bite', 'thud', 'clear', 'rumble', 'escape', 'fanfare'],
-      jump: [8], land: [10], move: [8], near: [12, 30, 12],
+      jump: [8], land: [10], move: [8], bump: [14], near: [12, 30, 12],
       seed: [6], gem: [15], big: [25], pup: [15, 40, 25], row: [10, 30, 10, 30, 10],
       rock: [25], hit: [70], hitFatal: [150, 60, 250], bite: [40], give: [15, 40, 30],
       crumble: [30, 40, 30, 40, 60], climb: [10, 80, 10, 80, 10, 80, 10], thud: [80], heave: [20], pick: [15],
@@ -320,7 +323,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
     ui: { chooseLock: 0.5, fallSec: 0.6, landSec: 0.15, hitFreeze: 0.8, clearSec: 2.5, countdown: 3,
           extraIntroSec: 2.0, darkSec: 1.5, hintSec: 4, escapeSec: 3,
-          howtoSec: 2.4 }, // あそびかたの見本の1場面の秒 // ④: 崩れ始めの演出 / 入れないときに暗くなるまで・ヒントを出したまま結果へ進むまで / 脱出成功の場面
+          howtoSec: 2.4 }, // タイトルの見本（押す → 離す → 跳ぶ）の秒。あそびかたの場面ごとの秒は howto.sec // ④: 崩れ始めの演出 / 入れないときに暗くなるまで・ヒントを出したまま結果へ進むまで / 脱出成功の場面
   };
 })();
 </script>
@@ -1264,23 +1267,28 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       h.jbuf = cfg.hamster.jumpBuffer;
       return [];
     }
-    const isCol = c === 'fwd' || c === 'back';
-    if (isCol && s.ranks.move < 1) return [];
-    if (!isCol && (c === 'far' || c === 'near') && s.ranks.lane < 1) return [];
+    if (!canSteer(s, c)) return [];
     if (h.mv) { h.queued = c; return []; }
     return startMove(s, c, cfg);
+  }
+
+  // その向きの操作を取ってあるか（まえうしろ = fwd / back、レーン = far / near）。取っていない向きのはらいは、main がタップとして扱う
+  function canSteer(s, c) {
+    if (c === 'fwd' || c === 'back') return s.ranks.move >= 1;
+    if (c === 'far' || c === 'near') return s.ranks.lane >= 1;
+    return false;
   }
 
   function startMove(s, c, cfg) {
     const h = s.h, L = cfg.layout;
     if (c === 'fwd' || c === 'back') {
       const to = h.col + (c === 'fwd' ? 1 : -1);
-      if (to < 0 || to > 2) return [];
+      if (to < 0 || to > 2) return [{ type: 'bump', t: s.t, dir: c, x: h.x, lane: h.lane }]; // 端: 動けない（音と絵だけ。はらったことは伝える）
       h.mv = { k: 'col', from: h.x, to, t: 0 };
       h.col = to;
     } else {
       const to = h.lane + (c === 'far' ? -1 : 1);
-      if (to < 0 || to > 2) return [];
+      if (to < 0 || to > 2) return [{ type: 'bump', t: s.t, dir: c, x: h.x, lane: h.lane }];
       h.mv = { k: 'lane', from: h.lp, to, t: 0 };
       h.lane = to;
     }
@@ -1539,7 +1547,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return ev;
   }
 
-  Game.rules = { create, setCell, place, step, pick, startExtra, ranksLeft, speedOf, speedAt, travel, jumpOf, trapClearSec, longTrapW, speedRank };
+  Game.rules = { create, canSteer, setCell, place, step, pick, startExtra, ranksLeft, speedOf, speedAt, travel, jumpOf, trapClearSec, longTrapW, speedRank };
 })();
 </script>
 <script>
@@ -2259,7 +2267,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       bat: { name: 'てんじょうの コウモリ', desc: 'コウモリを おこす', hint: 'てんじょうに なにか いる…' },
       platinum: { name: 'でんせつの たんけんか', desc: 'ほかの じっせきを ぜんぶ とる' },
     },
-    howto: { rows: ['ゆびを はなすと ジャンプ', ' おしたままでは とばない', 'よこに はらう: まえうしろ', 'たてに はらう: おく・てまえ', 'カードは タップで えらぶ', 'うえ 3ぶんの1 では とばない', 'キー: ←→↑↓ スペース 123'], scenes: ['はなすと ジャンプ', 'よこに はらう', 'たてに はらう'], after: 'とったら つかえる', title: ['ゆびを はなすと ジャンプ', 'くわしくは キャンプの あそびかた'] },
+    howto: { rows: ['タップして はなすと ジャンプ', ' おしたままでは とばない', 'よこに はらう: まえうしろ', 'たてに はらう: おく・てまえ', '1かい さわって 1つだけ', 'うえ 3ぶんの1 では とばない', 'キー: ←→↑↓ スペース 123'], scenes: ['はなすと ジャンプ', 'よこに はらう', 'たてに はらう', 'はらうと とばない'], after: 'とったら つかえる', title: ['タップして はなすと ジャンプ', 'くわしくは キャンプの あそびかた'] },
     story: [
       ['ハムスターの たんけんかが', 'ふるい いせきを みつけた'],
       ['ちか 16かいの いちばん そこに', 'たからの へやが あるらしい'],
@@ -2267,8 +2275,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       ['もちかえった たからで', 'じゅんびを ととのえて いどもう!'],
     ],
     tips: {
-      move: { title: 'まえうしろ を とった!', lines: ['よこに はらうと', 'まえ・うしろへ うごける', '← → でも うごける', 'いしの かげから にげよう'] },
-      lane: { title: 'レーン を とった!', lines: ['たてに はらうと', 'おく・てまえへ うごける', '↑ ↓ でも うごける', 'とおせんぼを よけよう'] },
+      move: { title: 'まえうしろ を とった!', lines: ['よこに はらうと', 'まえ・うしろへ うごける', 'はらったら とばない', 'つぎは ゆびを はなして', 'いしの かげから にげよう'] },
+      lane: { title: 'レーン を とった!', lines: ['たてに はらうと', 'おく・てまえへ うごける', 'はらったら とばない', 'つぎは ゆびを はなして', 'とおせんぼを よけよう'] },
       pup: { title: 'まいごの こハムスター!', lines: ['ちがう レーンで', 'まいごに なっている', 'おなじ マスへ いって', 'たすけよう'] },
       fly: { title: 'そらとぶ たね!', lines: ['マスを とびまわる', 'おなじ マスで', 'ジャンプして', 'つかまえよう'] },
       mimic: { title: 'たからばこの まもの!', lines: ['うしろから とびかかる', 'ジャンプで よけよう', '3かい よけると', 'たからを おとす'] },
@@ -2276,7 +2284,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     },
     extra: { go: 'いせきが くずれる! にげろ!', hint: 'もっと じゆうに うごけたら…', left: 'だっしゅつ あと {n}', ok: 'だっしゅつ せいこう', ng: 'だっしゅつ しっぱい' },
     ui: {
-      tapToStart: 'タップで スタート', tapToCamp: 'タップで キャンプへ', pause: 'ポーズ', skip: 'とばす', story: 'おはなし', go: 'しゅっぱつ',
+      reswipe: 'ゆびを はなして もう1かい', tapToStart: 'タップで スタート', tapToCamp: 'タップで キャンプへ', pause: 'ポーズ', skip: 'とばす', story: 'おはなし', go: 'しゅっぱつ',
       chooseOne: 'ひとつ えらんでね', clear: 'クリア!', gameOver: 'ゲームオーバー',
       score: 'てん {n}', final: '= さいごの てん {n}', rank: '{n}い', newRecord: 'しんきろく!', kehaiMinus: 'けはい -{n}%',
       bonusTime: '(はやさボーナス +{t} こみ)', bonusEscape: '(はやさ +{t} だっしゅつ +{b} こみ)', gain: 'もちかえった たから +{n}', achPlus: 'じっせき +{n}',
@@ -2294,7 +2302,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     msg: { ach: 'じっせき: {name}', achMore: 'じっせき: {name} ほか {n}', unlocked: '{list}が つかえる!', unlockedLong: '{list}が つかえるように なった!', and: 'と ' },
     // 擬音・掛け声（fx.js）
     fx: {
-      near: 'ギリッ', dodge: 'スイッ', gem: 'キラッ', big: 'ザクッ', pup: 'ありがと!', statue: 'ピカーッ', row: 'ぜんぶ!', rock: 'ゴッ', swap: 'ズズッ',
+      bump: 'コツッ', near: 'ギリッ', dodge: 'スイッ', gem: 'キラッ', big: 'ザクッ', pup: 'ありがと!', statue: 'ピカーッ', row: 'ぜんぶ!', rock: 'ゴッ', swap: 'ズズッ',
       hit: 'ドカッ', life: 'ポンッ', climb: 'よじよじ', rumble: 'ゴゴゴ', crumble: 'ガラッ', heave: 'よいしょ', thud: 'ドスン', escape: 'だっしゅつ!',
       allMax: 'ぜんぶ さいだい!', open: 'ガラガラ', fanfare: 'ジャーン', mimicTell: 'ガタガタ', bite: 'ガブッ', drop: 'ポロッ', catch: 'パクッ', bat: 'パタパタ', coins: 'ジャラッ',
     },
@@ -2369,7 +2377,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       bat: { name: 'Ceiling Bat', desc: 'Wake up a bat', hint: 'Something is on the ceiling...' },
       platinum: { name: 'Legendary Explorer', desc: 'Get every other medal' },
     },
-    howto: { rows: ['Let go to jump', ' Holding won\'t jump', 'Swipe sideways: Step', 'Swipe up/down: Lanes', 'Tap a card to pick it', 'No jumps in the top 1/3', 'Keys: ←→↑↓ Space 123'], scenes: ['Let go: jump', 'Swipe sideways', 'Swipe up/down'], after: 'Once you get it', title: ['Let go to jump', 'See how to play at camp'] },
+    howto: { rows: ['Tap and let go: jump', ' Holding won\'t jump', 'Swipe sideways: Step', 'Swipe up/down: Lanes', 'One move per touch', 'No jumps in the top 1/3', 'Keys: ←→↑↓ Space 123'], scenes: ['Let go: jump', 'Swipe sideways', 'Swipe up/down', 'Swipe: no jump'], after: 'Once you get it', title: ['Tap and let go to jump', 'See how to play at camp'] },
     story: [
       ['A hamster explorer', 'found some old ruins'],
       ['They say a treasure room lies', '16 floors down, at the very bottom'],
@@ -2377,8 +2385,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       ['Bring treasure home, get ready,', 'and dive in again!'],
     ],
     tips: {
-      move: { title: 'You got Step!', lines: ['Swipe sideways', 'to move back/forth', '← → work too', 'Dodge rock shadows'] },
-      lane: { title: 'You got Lanes!', lines: ['Swipe up or down', 'to change lanes', '↑ ↓ work too', 'Dodge the walls'] },
+      move: { title: 'You got Step!', lines: ['Swipe sideways', 'to move back/forth', 'A swipe won\'t jump', 'Lift to go again', 'Dodge rock shadows'] },
+      lane: { title: 'You got Lanes!', lines: ['Swipe up or down', 'to change lanes', 'A swipe won\'t jump', 'Lift to go again', 'Dodge the walls'] },
       pup: { title: 'A lost baby hamster!', lines: ['It is lost', 'in another lane', 'Go to its square', 'to rescue it'] },
       fly: { title: 'A flying seed!', lines: ['It flies around', 'the squares', 'Jump on its square', 'to catch it'] },
       mimic: { title: 'A chest monster!', lines: ['It leaps from behind', 'Jump to dodge it', 'Dodge it 3 times', 'and it drops loot'] },
@@ -2386,7 +2394,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     },
     extra: { go: 'Cave-in! Run!', hint: 'If only I could move more freely...', left: 'Exit: {n} left', ok: 'Escaped!', ng: 'Escape failed' },
     ui: {
-      tapToStart: 'Tap to start', tapToCamp: 'Tap for camp', pause: 'Paused', skip: 'Skip', story: 'Story', go: 'Go!',
+      reswipe: 'Lift, then swipe again', tapToStart: 'Tap to start', tapToCamp: 'Tap for camp', pause: 'Paused', skip: 'Skip', story: 'Story', go: 'Go!',
       chooseOne: 'Pick one!', clear: 'CLEAR!', gameOver: 'GAME OVER',
       score: 'Score {n}', final: '= Final {n}', rank: 'Rank {n}', newRecord: 'New record!', kehaiMinus: 'Sense -{n}%',
       bonusTime: '(speed bonus +{t} included)', bonusEscape: '(speed +{t} escape +{b} included)', gain: 'Treasure home +{n}', achPlus: 'Medals +{n}',
@@ -2402,7 +2410,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     },
     msg: { ach: 'Medal: {name}', achMore: 'Medal: {name} +{n}', unlocked: '{list} unlocked!', unlockedLong: '{list} now unlocked!', and: ' and ' },
     fx: {
-      near: 'GRAZE!', dodge: 'WHOOSH', gem: 'BLING', big: 'CLINK', pup: 'THANKS!', statue: 'SHINE!', row: 'ALL!', rock: 'BONK', swap: 'GRIND',
+      bump: 'TOK', near: 'GRAZE!', dodge: 'WHOOSH', gem: 'BLING', big: 'CLINK', pup: 'THANKS!', statue: 'SHINE!', row: 'ALL!', rock: 'BONK', swap: 'GRIND',
       hit: 'WHAM!', life: 'POP!', climb: 'CLIMB', rumble: 'RUMBLE', crumble: 'CRACK', heave: 'HUP!', thud: 'THUD', escape: 'ESCAPED!',
       allMax: 'ALL MAXED!', open: 'CLATTER', fanfare: 'TA-DA!', mimicTell: 'RATTLE', bite: 'CHOMP!', drop: 'PLOP', catch: 'GULP', bat: 'FLAP', coins: 'JINGLE',
     },
@@ -3305,6 +3313,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       const y = e.lane != null ? R.laneY(e.lane) - 22 : 40;
       const x = e.x != null ? e.x + (e.lane != null ? R.laneDx(e.lane) : 0) : 96;
       switch (e.type) {
+        case 'bump': pop(lt('fx.bump'), '#8b9bb4', x + (e.dir === 'fwd' ? 12 : e.dir === 'back' ? -12 : 0), y + (e.dir === 'far' ? -6 : e.dir === 'near' ? 6 : 0), 'S'); break; // 端で動けない
         case 'near_miss': pop(lt('fx.near'), '#fee761', x + 10, y - 6, 'S'); break;
         case 'pickup':
           // じしゃく 2: 隣のレーンの宝が、ハムスターへ吸い寄せられる（絵だけ。拾ったのは重なった瞬間）
@@ -3546,6 +3555,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         case 'jump': tone(330, { type: 'square', vol: 0.08, dec: 0.12, slide: 2 }); break;
         case 'land': noise({ vol: 0.05, dec: 0.04, freq: 400 }); break;
         case 'move': noise({ vol: 0.06, dec: 0.05, freq: 3000, sweep: 0.5 }); break;
+        case 'bump': tone(150, { type: 'square', vol: 0.07, dec: 0.06, slide: 0.7 }); noise({ vol: 0.05, dec: 0.03, freq: 600 }); break; // 端で動けない「コツッ」
         case 'pass_trap': case 'pass_block': case 'dodge_rock':
           tone(e.near ? 1320 : 880, { type: 'triangle', vol: 0.06, dec: 0.06 });
           break;
@@ -3732,7 +3742,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
   // 出来事 → 型の名前（無いものは震わせない）。hit・pickup・levelup_start・levelup_land は on の中で分ける
   const ON = {
-    jump: 'jump', land: 'land', move: 'move', near_miss: 'near', row_bonus: 'row', rock_land: 'rock',
+    jump: 'jump', land: 'land', move: 'move', bump: 'bump', near_miss: 'near', row_bonus: 'row', rock_land: 'rock',
     mimic_bite: 'bite', mimic_give: 'give', fly_catch: 'give', levelup_pick: 'pick',
     clear: 'clear', collapse: 'rumble', escape: 'escape',
     achieve: 'achieve', rare_start: 'rare', all_max: 'allMax',
@@ -3785,13 +3795,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 <script>
 // タッチとキーを命令に変える。ジャンプは、操作の数にかかわらず、いつも「離したとき」に出す
 // 出す命令: { type: 'cmd', cmd: 'jump' | 'fwd' | 'back' | 'far' | 'near', swipe, control } / { type: 'tap', x, y（CSS px）, control } / { type: 'pick', i }
+//   { type: 'release', cmd, control }: はらったあとに離した（タップではない。取っていない向きなら main がジャンプにする）
+//   { type: 'reswipe', control }: 1 回のタッチで、はらったあと別の向きへもう一度はらった（動かない。main が「はなして もう1かい」と出す）
+// 1 回さわると 1 つだけ: はらいは 1 回のタッチで最初の 1 回だけ、はらったら離してもジャンプしない
 // control: 下の3分の2（操作の範囲）で始めた指か。上の3分の1を操作にするかは場面ごとに main が決める（ランでは使わない、キャンプでは使う）
 (function () {
   const Game = (window.Game = window.Game || {});
 
   function create(cfg, target, emit) {
     const I = cfg.input;
-    let touch = null; // { id, x, y, swiped, control }
+    let touch = null; // { id, x, y, swiped, control, cmd, ax, ay（はらった向きにいちばん進んだ所）, re }
 
     const inControl = (y) => y >= innerHeight * I.controlFrom;
 
@@ -3802,20 +3815,35 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       emit({ type: 'down', x: e.clientX, y: e.clientY });
     });
     target.addEventListener('pointermove', (e) => {
-      if (!touch || e.pointerId !== touch.id || touch.swiped) return;
+      if (!touch || e.pointerId !== touch.id) return;
+      if (touch.swiped) return reswipe(e);
       const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < I.swipePx) return;
       touch.swiped = true;
-      const cmd = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'fwd' : 'back') : (dy < 0 ? 'far' : 'near');
+      const cmd = dirOf(dx, dy);
+      Object.assign(touch, { cmd, ax: e.clientX, ay: e.clientY, re: false });
       emit({ type: 'cmd', cmd, swipe: true, control: touch.control });
     });
     const up = (e) => {
       if (!touch || e.pointerId !== touch.id) return;
       const t = touch;
       touch = null;
-      if (t.swiped) return;
+      if (t.swiped) return emit({ type: 'release', cmd: t.cmd, control: t.control });
       emit({ type: 'tap', x: e.clientX, y: e.clientY, control: t.control });
     };
+    // はらったあと: 同じ向きへ滑り続けるのは 1 回のはらいのうち（見る所をついて行かせる）。別の向きへ reswipePx 滑ったら 1 回だけ知らせる
+    function reswipe(e) {
+      const t = touch;
+      if (t.re) return;
+      const V = { fwd: [1, 0], back: [-1, 0], far: [0, -1], near: [0, 1] }[t.cmd];
+      // はらった向きの成分だけ、いちばん進んだ所へついて行く（横の成分は、はらった所のまま）
+      if (V[0] && (e.clientX - t.ax) * V[0] > 0) t.ax = e.clientX;
+      if (V[1] && (e.clientY - t.ay) * V[1] > 0) t.ay = e.clientY;
+      const dx = e.clientX - t.ax, dy = e.clientY - t.ay;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < I.reswipePx || dirOf(dx, dy) === t.cmd) return;
+      t.re = true;
+      emit({ type: 'reswipe', control: t.control });
+    }
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', () => { touch = null; });
 
@@ -3832,6 +3860,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); emit({ type: 'key' }); }
     });
   }
+
+  const dirOf = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'fwd' : 'back') : dy < 0 ? 'far' : 'near');
 
   // ④エクストラ（見た目が左右反転）の間は、画面の向きどおりに 前・後ろ を入れ替える
   const orient = (cmd, mirrored) => (!mirrored ? cmd : cmd === 'fwd' ? 'back' : cmd === 'back' ? 'fwd' : cmd);
@@ -4334,6 +4364,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const slide = t < 1.2 ? k(0.3) : 1 - k(1.2); // 0 → 1 → 0
     return { pressed, slide, there, move: t >= 0.5 && t < 0.6 ? (t - 0.5) / 0.1 : t >= 1.4 && t < 1.5 ? 1 - (t - 1.4) / 0.1 : there ? 1 : 0 };
   }
+  // 見本の場面 3・4（1かいに 1つ）: はらって離す（跳ばない）→ もう一度押して逆へはらい、離す（跳ばない）→ タップして離すと跳ぶ。3.6 秒
+  function demoOne(t) {
+    const k = (a) => Math.max(0, Math.min(1, (t - a) / 0.3));
+    const pressed = (t >= 0.3 && t < 0.7) || (t >= 1.2 && t < 1.6) || (t >= 2.1 && t < 2.6);
+    const slide = t < 1.2 ? k(0.3) : 1 - k(1.2);
+    const move = t >= 0.45 && t < 0.55 ? (t - 0.45) / 0.1 : t >= 1.35 && t < 1.45 ? 1 - (t - 1.35) / 0.1 : t >= 0.55 && t < 1.35 ? 1 : 0;
+    const u = (t - 2.6) / 0.6;
+    return { pressed, slide, move, swiping: pressed && t < 2.0, z: u > 0 && u < 1 ? 4 * 12 * u * (1 - u) : 0 };
+  }
   // 指（指先が x, y）。押している間は指先に小さな輪
   function drawFinger(g, A, x, y, pressed) {
     if (pressed) {
@@ -4352,10 +4391,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const rows = Game.config.howto.rows;
     return { box: { x: 4, y: 31, w: 70, h: 66 }, rows: rows.map((r, i) => ({ x: 80, y: 31 + i * 8, w: 110, h: 8, scene: r.scene })) };
   };
-  // 今の場面（タップで選んだ場面から、howtoSec ごとに次へ）
-  const howtoScene = (app) => { const h = app.camp.howto || { scene: 0, t0: 0 }, k = (app.time - h.t0) / Game.config.ui.howtoSec; return { scene: (h.scene + Math.floor(k)) % 3, t: (k % 1) * Game.config.ui.howtoSec }; };
+  // 今の場面（タップで選んだ場面から、場面ごとの秒 howto.sec で次へ。0〜pageScenes-1 を回す）
+  const howtoScene = (app) => {
+    const H = Game.config.howto, h = app.camp.howto || { scene: 0, t0: 0 }, n = H.pageScenes;
+    let total = 0; for (let i = 0; i < n; i++) total += H.sec[i];
+    let t = Math.max(0, app.time - h.t0) % total, scene = h.scene;
+    while (t >= H.sec[scene]) { t -= H.sec[scene]; scene = (scene + 1) % n; }
+    return { scene, t };
+  };
 
-  // 見本の枠（あそびかたのページと、はじめて取ったときのヒントで使う）。b: 枠、scene: 0 ジャンプ / 1 よこに はらう / 2 たてに はらう、t: 場面の頭からの秒
+  // 見本の枠（あそびかたのページと、はじめて取ったときのヒントで使う）。b: 枠、scene: 0 ジャンプ / 1 よこに はらう / 2 たてに はらう / 3・4 1かいに 1つ（よこ・たて）、t: 場面の頭からの秒
   function drawDemo(g, app, A, b, scene, t) {
     const cur = { scene, t };
     g.fillStyle = INK; g.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
@@ -4369,12 +4414,17 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       const d = demoJump(cur.t, 12);
       z = d.z; pressed = d.pressed; fy = pressed ? 45 : 41;
     } else {
-      const d = demoSwipe(cur.t);
+      const one = cur.scene >= 3, d = one ? demoOne(cur.t) : demoSwipe(cur.t), side = cur.scene === 1 || cur.scene === 3;
       pressed = d.pressed; fy = pressed ? 45 : 41;
-      if (cur.scene === 1) { fx = 26 + 20 * d.slide; col = 1 + d.move; }
+      if (one) z = d.z;
+      if (side) { fx = 26 + 20 * d.slide; col = 1 + d.move; }
       else { fx = 52; fy = (pressed ? 45 : 41) - 6 * d.slide; lane = 1 - d.move; }
-      // 滑った跡
-      if (pressed) { g.fillStyle = '#8b9bb4'; if (cur.scene === 1) for (let x = 26; x < fx - 2; x += 3) g.fillRect(x, 45, 1, 1); else for (let y = 45; y > fy + 2; y -= 3) g.fillRect(52, y, 1, 1); }
+      // 滑った跡（場面 3・4 の最後のタップには出さない）。逆へ滑るときは、滑り始めた所から指まで
+      if (pressed && (!one || d.swiping)) {
+        g.fillStyle = '#8b9bb4';
+        if (side) { const [a, b2] = one && cur.t >= 1.2 ? [fx + 2, 46] : [26, fx - 2]; for (let x = a; x < b2; x += 3) g.fillRect(x, 45, 1, 1); }
+        else for (let y = 45; y > fy + 2; y -= 3) g.fillRect(52, y, 1, 1);
+      }
     }
     const hx = colX[0] + (colX[1] - colX[0]) * col + skew(lane), hy = gy(lane);
     const f = z > 0 ? A.ham.jumpUp : A.ham.run[Math.floor(app.time * 10) % 6];
@@ -4443,8 +4493,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     g.fillStyle = '#262b44'; g.fillRect(p.x, p.y, p.w, p.h);
     centerText(g, dt.title, p.y + 4, GOLD, INK);
     const b = { x: p.x + 6, y: p.y + 16, w: 70, h: 50 };
-    if (d.rare) drawRareDemo(g, app, A, b, d.rare, tip.t); else drawDemo(g, app, A, b, d.scene, tip.t % cfg.ui.howtoSec);
-    dt.lines.forEach((l, i) => B.text(g, l, b.x + b.w + 8, b.y + 3 + i * 12, d.sub.includes(i) ? '#8b9bb4' : WHITE, INK));
+    if (d.rare) drawRareDemo(g, app, A, b, d.rare, tip.t); else drawDemo(g, app, A, b, d.scene, tip.t % cfg.howto.sec[d.scene]);
+    const lh = dt.lines.length > 4 ? 10 : 12; // 5 行は詰める（下の「タップで つづける」に重ならないように）
+    dt.lines.forEach((l, i) => B.text(g, l, b.x + b.w + 8, b.y + 3 + i * lh, d.sub.includes(i) ? '#8b9bb4' : WHITE, INK));
     if (tip.t >= T.closeSec) {
       const w = B.textW(next), x = p.x + p.w - 14 - w, y = p.y + p.h - 12;
       B.text(g, next, x, y, '#8b9bb4', INK);
@@ -4692,6 +4743,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     g.fillStyle = INK; g.fillRect(3, 12, V.w - 6, 2);
     g.fillStyle = GOLD; g.fillRect(3, 12, Math.round((V.w - 6) * k), 2);
 
+    // 1 回のタッチで 2 回はらおうとした: 「ゆびを はなして もう1かい」を少しの間（終わりは点滅）
+    const rw = app.time - (app.reswipeAt == null ? -99 : app.reswipeAt);
+    if (s.phase === 'run' && app.mode === 'run' && rw >= 0 && rw < 1.6 && (rw < 1.1 || Math.floor(rw * 8) % 2 === 0)) centerText(g, lt('ui.reswipe'), 24, WHITE, INK);
     if (s.phase === 'choose') drawCards(g, app, s);
     if ((s.phase === 'clear' || s.phase === 'escaped') && app.mode !== 'result') drawSplitNow(g, app, s.phase === 'clear' ? 'treasure' : 'escape');
     // ④宝の間のあと: 崩れ始め の文字 / 入れないときのヒント
@@ -5166,7 +5220,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     result: null,           // ランの終わり: { mult, final, gain: meta.applyRun の返り値 }
     rules: null, bot: null,
     time: 0, acc: 0, paused: false, manual: false,
-    countdown: 0, chooseT: 0, hitT: 0, landT: 0, resultT: 0, clearT: 0, titleDist: 0,
+    countdown: 0, chooseT: 0, hitT: 0, landT: 0, resultT: 0, clearT: 0, titleDist: 0, reswipeAt: -99, // reswipeAt: 1 回のタッチで 2 回はらおうとした時刻（「はなして もう1かい」を出す）
     clearPath: null, escT: 0, // ④宝の間のあと: 'extra'（崩れ始める → エクストラ）| 'denied'（暗転とヒント → 結果）、脱出成功の場面の秒
     cmds: [], lastEvents: [],
     warm: null, warmKey: null, warmDone: false, // 次に出る型の公平さを前もって調べる（warmTick）
@@ -5582,6 +5636,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (e.type === 'tap' && tapBat(e) && !e.control) return; // 上の3分の1ならジャンプにしない
     if (e.type === 'cmd' && e.control !== false) app.cmds.push(Game.input.orient(e.cmd, !!s.extra)); // ④エクストラでは画面の向きどおり
     if ((e.type === 'tap' && e.control) || e.type === 'key') app.cmds.push('jump');
+    // はらって離した: 取っていない向きのはらいは、タップとして跳ぶ（はらいを教わる前に、押している指がずれても跳べるように）
+    if (e.type === 'release' && e.control && !Game.rules.canSteer(s, e.cmd)) app.cmds.push('jump');
+    // 1 回のタッチで 2 回はらおうとした: 動かないので「はなして もう1かい」と出す（絵だけ）
+    if (e.type === 'reswipe' && e.control && (s.ranks.move >= 1 || s.ranks.lane >= 1)) app.reswipeAt = app.time;
   }
 
   // ---- 1フレーム ----
