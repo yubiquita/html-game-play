@@ -1,21 +1,42 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-mode="kids">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>html-game</title>
 <style>
-body { margin: 0; padding: 24px 16px; background: #0b0b18; color: #eee; font: 18px/1.5 system-ui, sans-serif; }
-h1 { font-size: 20px; color: #aaa; font-weight: normal; }
-a { display: block; margin: 12px 0; padding: 20px 16px; border-radius: 12px; background: #2a2a4a; color: #fff; text-decoration: none; font-size: 22px; font-weight: bold; }
+body { margin: 0 auto; max-width: 560px; padding: 24px 16px; background: #0b0b18; color: #eee; font: 18px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 20px; color: #aaa; font-weight: normal; }
+.mode { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #44446a; }
+.mode button { font: inherit; font-size: 16px; padding: 6px 14px; border: 0; background: transparent; color: #aaa; }
+[data-mode="kids"] .mode [data-m="kids"], [data-mode="adults"] .mode [data-m="adults"] { background: #44446a; color: #fff; font-weight: bold; }
+a { display: block; margin: 16px 0; border-radius: 12px; background: #2a2a4a; color: #fff; text-decoration: none; overflow: hidden; }
+a.plain { padding: 20px 16px; font-size: 22px; font-weight: bold; }
+a.card img { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; background: #000; }
+.name { display: block; padding: 14px 16px 2px; font-size: 22px; font-weight: bold; }
+.txt { display: block; padding: 0 16px 16px; color: #ddd; }
+.kids { font-size: 19px; word-break: keep-all; overflow-wrap: anywhere; }
+.adults { font-size: 16px; line-height: 1.6; }
+[data-mode="kids"] .adults, [data-mode="adults"] .kids { display: none; }
 </style>
 </head>
 <body>
-<h1>html-game</h1>
-<a href="fever-tank/">FEVER TANK</a>
-<a href="hoppe-bridge/">HOPPE BRIDGE</a>
-<a href="hoppe-clock/">HOPPE CLOCK</a>
-<a href="hoppe-dive/">HOPPE DIVE</a>
-<a href="hoppe-walk/">HOPPE WALK</a>
+<header><h1>html-game</h1><div class="mode"><button type="button" data-m="kids">こども</button><button type="button" data-m="adults">おとな</button></div></header>
+<a class="card" href="fever-tank/"><img src="fever-tank/card.png?v=72bc4fab" alt="" width="780" height="780" loading="lazy"><span class="name">FEVER TANK</span><span class="txt kids">ボールを はじいて ブロックを こわそう。こわれた かけらが くっつくと おおきく なるよ</span><span class="txt adults">ピンボール × ブロック崩し × スイカゲーム。フリッパーで玉をはじいてブロックを壊すと、破片が左右のタンクで同じもの同士合体して育ち、爆発すると台に仕掛けが増える。ブロックは少しずつ下りてきて、線まで届いたら終わり。合間に遊ぶ 3〜5 分の、光と音が派手なゲーム。</span></a>
+<a class="plain" href="hoppe-bridge/">HOPPE BRIDGE</a>
+<a class="plain" href="hoppe-clock/">HOPPE CLOCK</a>
+<a class="plain" href="hoppe-dive/">HOPPE DIVE</a>
+<a class="plain" href="hoppe-walk/">HOPPE WALK</a>
+<script>
+(function () {
+  var K = "html-game-list:mode", h = document.documentElement;
+  function set(m) { h.setAttribute('data-mode', m); }
+  try { var m = localStorage.getItem(K); if (m === 'kids' || m === 'adults') set(m); } catch (e) {}
+  document.querySelectorAll('.mode button').forEach(function (b) {
+    b.addEventListener('click', function () { var m = b.getAttribute('data-m'); set(m); try { localStorage.setItem(K, m); } catch (e) {} });
+  });
+})();
+</script>
 </body>
 </html>
