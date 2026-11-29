@@ -608,7 +608,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // 組み合わせ（設計書 2026-11-20-hoppe-walk-meet-design.md）。meet.js が引き、meetart.js が描く
   //   how: carry（運んで相手の上で離す）| land（跳んだ先に相手）| blow（はらった通り道に相手）| pass（身なりで通りすぎる）| foot（足元を通りすぎる）
   //   a: 動かす側の種類（pass は身なり、foot は 'ham'）/ b: 相手の種類（ハムスターは 'ham'）/ ms: 反応の長さ
-  //   endA / endB: 終わったあとの st.st（なければ反応の前に戻す）/ keepB: 相手に残る印（st.keep）/ ham: ハムスターのしぐさ
+  //   endA / endB: 終わったあとの st.st（なければ反応の前に戻す）/ keepB: 相手に残る印（st.keeps に足す。st.keep は最後の印）/ ham: ハムスターのしぐさ
   //   dxB: 終わったら相手を横へずらす（ドット）/ regrow: 木の実を 1 つ戻す
   const MEET = {
     bugFlower:     { how: 'land',  a: 'ladybug',   b: 'flower',    ms: 1400, endA: 'gone', keepB: 'perch' },
@@ -631,6 +631,27 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     flakeSnowman:  { how: 'blow',  a: 'flake',     b: 'snowman',   ms: 1000, endA: 'gone', endB: 'hat' },
     tophatSnowman: { how: 'pass',  a: 'tophat',    b: 'snowman',   ms: 1200 },
     scarfSnowman:  { how: 'pass',  a: 'scarf',     b: 'snowman',   ms: 1200 },
+    // 2 回め（設計書 2026-11-24-hoppe-walk-meet2-design.md）。hamAt / hamMs: ハムスターのしぐさを始める秒と長さ（なければ始めから組み合わせの終わりまで）
+    hopperFlower:  { how: 'land',  a: 'hopper',    b: 'flower',    ms: 1300, endA: 'gone' },
+    bugFoot:       { how: 'foot',  a: 'ham',       b: 'ladybug',   ms: 1800, endB: 'gone', ham: 'cross', hamAt: 0.4, hamMs: 1000 },
+    leiFlower:     { how: 'pass',  a: 'lei',       b: 'flower',    ms: 1200, endB: 'bloom' },
+    puffFoot:      { how: 'foot',  a: 'ham',       b: 'puff',      ms: 1400, endB: 'blown' },
+    berryFrog:     { how: 'carry', a: 'strawberry', b: 'frog',     ms: 1400 },
+    frogFrog:      { how: 'land',  a: 'frog',      b: 'frog',      ms: 1300, besideA: -23 },
+    leafhatFrog:   { how: 'pass',  a: 'leafhat',   b: 'frog',      ms: 1400, keepB: 'leafhat' },
+    bubbleFoot:    { how: 'foot',  a: 'ham',       b: 'bubble',    ms: 700, endB: 'gone', ham: 'poke', hamAt: 0.15, hamMs: 400 },
+    cornCrab:      { how: 'carry', a: 'corn',      b: 'crab',      ms: 1600 },
+    shellsCrab:    { how: 'pass',  a: 'shells',    b: 'crab',      ms: 1300 },
+    shellFoot:     { how: 'foot',  a: 'ham',       b: 'shell',     ms: 1100, ham: 'poke', hamAt: 0.35, hamMs: 500 },
+    foamFoam:      { how: 'blow',  a: 'foam',      b: 'foam',      ms: 1400, endA: 'gone', endB: 'gone' },
+    acornShroom:   { how: 'carry', a: 'acorn',     b: 'mushroom',  ms: 1100, keepB: 'dot' },
+    acornhatShroom: { how: 'pass', a: 'acorn',     b: 'mushroom',  ms: 1100 },
+    leafFoot:      { how: 'foot',  a: 'ham',       b: 'leaf',      ms: 1200 },
+    leafLeaf:      { how: 'blow',  a: 'leaf',      b: 'leaf',      ms: 1500, endA: 'gone', endB: 'gone' },
+    seedSnowman:   { how: 'carry', a: 'seed',      b: 'snowman',   ms: 1000, keepB: 'button' },
+    flakeFlake:    { how: 'blow',  a: 'flake',     b: 'flake',     ms: 1300, endA: 'gone', endB: 'gone' },
+    snowmanFoot:   { how: 'foot',  a: 'ham',       b: 'snowman',   ms: 1300, footX: 44 }, // 顔がハムスターの頭に隠れないよう、前で起こす
+    knitSnowman:   { how: 'pass',  a: 'knit',      b: 'snowman',   ms: 1300 },
   };
 
   Game.lands = { OBJ, LANDS, GIFT, SIGHT, MEET, LITTLE };
@@ -801,7 +822,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   const addCredit = (s, n, cfg) => { s.credit = Math.min(cfg.walk.max, s.credit + n); };
-  const BUSY = ['dig', 'eat', 'roll', 'poke', 'beg', 'sleep', 'wake', 'wear', 'bed', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo'];
+  const BUSY = ['dig', 'eat', 'roll', 'poke', 'beg', 'sleep', 'wake', 'wear', 'bed', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo', 'cross'];
   const PL = () => Game.pal; // りすの同行（pal.js）
   const M = () => Game.meet; // 組み合わせ（meet.js）
   const TG = () => Game.together; // 一緒に触る（together.js）
@@ -1156,7 +1177,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       else if (h.act === 'dig') { s.stash += s.cheeks; const n = s.cheeks; s.cheeks = 0; setAct(s, 'stand'); out.push({ type: 'stash', n, stash: s.stash }); }
       else if (h.act === 'wake') { setAct(s, 'stand'); out.push({ type: 'awake' }); }
       else if (h.act === 'bed') { setAct(s, 'sleep'); out.push({ type: 'asleep' }); }
-      else if (['eat', 'poke', 'roll', 'idle', 'beg', 'wear', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo'].includes(h.act)) setAct(s, h.act === 'idle' ? 'sit' : 'stand');
+      else if (['eat', 'poke', 'roll', 'idle', 'beg', 'wear', 'sneeze', 'bounce', 'hug', 'banzai', 'nose', 'demo', 'cross'].includes(h.act)) setAct(s, h.act === 'idle' ? 'sit' : 'stand');
     }
     // 組み合わせの反応の終わり
     M().step(s, cfg, out);
@@ -1240,7 +1261,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 //   tryCarry … 運んだごはんを離したとき（口・りすに渡せなかったあと）/ tryLand … 跳んで止まった直後 /
 //   tryBlow … はらって飛ばす前 / passBy … 歩いた直後（身なり・足元）/ step … 反応の終わり
 // 状態: s.meet = { id, t0, until, keyA, keyB }（1 つまで。保存しない）。物の st.met … 起きた組み合わせ（同じ物とは 1 回だけ）。
-//   反応中の物は st.st = 'meet'（st.prev に前の状態、st.t は始まった時刻）。残る印は st.keep。
+//   反応中の物は st.st = 'meet'（st.prev に前の状態、st.t は始まった時刻）。残る印は st.keeps（st.keep は最後の印）。
 // 出来事: meet { id, how, keyA, keyB, kindA, kindB, x, y, finger } / meetEnd { id }
 (function () {
   const Game = (window.Game = window.Game || {});
@@ -1271,7 +1292,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       st.st = 'meet'; st.t = s.t; st.meet = id;
       (st.met || (st.met = [])).push(id);
     }
-    if (row.ham) Wk().setAct(s, row.ham, row.ms / 1000);
+    if (row.ham && row.hamAt == null) Wk().setAct(s, row.ham, row.ms / 1000);
     out.push({ type: 'meet', id, how: row.how, keyA: s.meet.keyA, keyB: s.meet.keyB, kindA: kindA || (oa ? oa.kind : row.a), kindB: ob ? ob.kind : row.b, x: Math.round(x), y: Math.round(y), finger });
     return true;
   }
@@ -1354,17 +1375,20 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         const id = item && rowsFor('pass', item).find((k) => T()[k].b === o.kind);
         if (id && free(s, o, id, cfg) && begin(s, id, null, o, o.x, o.cy, false, cfg, out)) return;
       }
-      if (!crossed(o, M.footX)) continue;
       const id = rowsFor('foot', 'ham').find((k) => T()[k].b === o.kind);
-      if (id && Math.abs(o.y - foot) <= M.foot && hamFree(s) && free(s, o, id, cfg) && begin(s, id, null, o, o.x, o.cy, false, cfg, out)) return;
+      if (!id || !crossed(o, T()[id].footX != null ? T()[id].footX : M.footX)) continue; // 行ごとに起こす所を変えられる（雪だるまは前で）
+      if (Math.abs(o.y - foot) <= M.foot && hamFree(s) && free(s, o, id, cfg) && begin(s, id, null, o, o.x, o.cy, false, cfg, out)) return;
     }
   }
 
   // 反応の終わり
   function step(s, cfg, out) {
     const m = s.meet;
-    if (!m || s.t < m.until) return;
+    if (!m) return;
     const row = T()[m.id];
+    // ハムスターのしぐさを途中から（てんとう虫が鼻にとまってから寄り目、など）。手すきのときだけ
+    if (row.ham && row.hamAt != null && !m.hamOn && s.t >= m.t0 + row.hamAt) { m.hamOn = true; if (hamFree(s)) Wk().setAct(s, row.ham, (row.hamMs || 500) / 1000); }
+    if (s.t < m.until) return;
     const end = (key, st1) => {
       const st = key && s.objs[key];
       if (!st) return null;
@@ -1377,8 +1401,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const pb = m.keyB && s.objs[m.keyB] && s.objs[m.keyB].prev;
     const b = end(m.keyB, row.endB === 'hat' && pb && pb.st === 'hat' ? null : row.endB);
     if (b) {
-      if (row.keepB) b.keep = row.keepB;
+      if (row.keepB) { b.keep = row.keepB; (b.keeps || (b.keeps = [])).push(row.keepB); } // 印は残り続ける（雪だるまの鼻とボタン）
       if (row.dxB) b.dx = (b.dx || 0) + row.dxB;
+      // A を B のとなりに置き直す（かえる → かえる: 重ならないように）
+      if (row.besideA != null && m.keyA) { const v = Wk().visible(s, cfg), a = v.find((o) => o.key === m.keyA), bo = v.find((o) => o.key === m.keyB), sa = s.objs[m.keyA]; if (a && bo && sa) sa.dx = (sa.dx || 0) + (bo.x + row.besideA - a.x); }
       if (row.regrow) b.n = Math.max(0, (b.n || 0) - 1);
     }
     s.meet = null;
@@ -1415,7 +1441,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         if (row.b === 'ham') return { a: put(row.a, 78, 146), b: null, from: { x: 78, y: 146 + cy(row.a) - 18 }, v: { x: -0.5, y: 0 } };
         return { a: put(row.a, 60, 140), b: put(row.b, 100, 140), from: { x: 60, y: 140 + cy(row.a) - 18 }, v: { x: 0.5, y: 0 } };
       case 'pass': return { a: null, b: put(row.b, L.hamX + cfg.meet.passX + 16, 130) };
-      case 'foot': return { a: null, b: put(row.b, L.hamX + cfg.meet.footX + 16, L.footY) };
+      case 'foot': return { a: null, b: put(row.b, L.hamX + (row.footX != null ? row.footX : cfg.meet.footX) + 16, L.footY) };
     }
     return { a: null, b: null };
   }
@@ -1460,7 +1486,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   const M = () => Game.meet;
   const HOW = { carry: 'toss', blow: 'blow', land: 'call' }; // 組み合わせのきっかけ → 見せ方
   // toss で投げたごはんが着く所（B の足元から）。組み合わせの側の小さなごはんが現れる所に合わせる（props.js）
-  const TO = { seed: [0, -27], apple: [2, -8], chestnut: [6, -8] };
+  const TO = { seedFlower: [0, -27], appleTree: [2, -8], nutSnowman: [6, -8], berryFrog: [0, -17], cornCrab: [0, -20], acornShroom: [1, -26], seedSnowman: [-4, -24] };
 
   // いま見本にできる並び [{ id, how, a, b }]（a は見えている物か、toss ならなし）
   function candidates(s, cfg) {
@@ -1504,7 +1530,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const D = cfg.demo, ms = D.ms[c.how] / 1000, row = T()[c.id];
     const m = mouth(cfg);
     s.demo = { id: c.id, how: c.how, keyA: c.a ? c.a.key : null, keyB: c.b.key, kindA: row.a, t0: s.t, fire: s.t + D.fire[c.how], fired: false, until: s.t + ms,
-      from: { x: m.x, y: m.y }, to: c.how === 'toss' ? { x: c.b.x + TO[row.a][0], y: c.b.y + TO[row.a][1] } : { x: c.b.x, y: c.b.cy } };
+      from: { x: m.x, y: m.y }, to: c.how === 'toss' ? { x: c.b.x + TO[c.id][0], y: c.b.y + TO[c.id][1] } : { x: c.b.x, y: c.b.cy } };
     s.demoPrev = c.id;
     Wk().setAct(s, 'demo', ms, c.how);
     const at = c.a || c.b;
@@ -2430,6 +2456,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // 一緒に触る（together.js）
         gyu: 'ギュッ', banzai: 'バンザーイ', nakayoshi: 'ナカヨシ',
         // ちいさな景色（lands.js の LITTLE）
+        // 組み合わせの 2 回め
+        biyon: 'ビヨン', pero: 'ペロッ', kori: 'コリコリ', furi: 'フリフリ', pyu: 'ピュッ', puchi: 'プチプチ', kurukuru: 'クルクル', yaa: 'ヤア', buru: 'ブルッ',
         pipi: 'ピピッ', sui: 'スイッ', pochan: 'ポチャン', guwa: 'グワッ', myaa: 'ミャア', pichi: 'ピチッ', puka: 'プカッ', chichi: 'チチッ', pokon: 'ポコッ', zubo: 'ズボッ', chiriri: 'チリリ' },
       // 親の画面（字の読める大人のため。ひらがな）
       parent: { adult: 'おとな', title: 'おとなの へや', sleep: 'おやすみ', sound: 'おと', vol0: 'ちいさい', vol1: 'ふつう', vol2: 'おおきい',
@@ -2882,7 +2910,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
   function create(cfg) {
     const FX = cfg.fx;
-    let pops = [], ripples = [], dots = [], marks = [], clouds = [], seq = 0;
+    let pops = [], ripples = [], dots = [], clouds = [], seq = 0, now = 0;
+    // なぞる地面の跡は、1 本ずつ持たずに、ドットの表（世界の x を輪にした格子）に描いておく。
+    //   毎フレーム全部の跡を 1 ドットずつ描き直すと、たくさんこすったとき（跡が数百本）に重くなるため。
+    //   ドットごとに、色と消える時刻を持つ。あとから描いた跡が上（いままでの描く順と同じ）。
+    //   画面に出すときは、見えている所だけを画素の並びにして、1 回で貼る
+    const MW = 1024, MY0 = 128, MH = 256;                 // 輪の幅（世界の x を MW で回す）、表の上の端の y と高さ
+    const mEnd = new Float32Array(MW * MH);               // ドットの消える時刻（0 なら跡なし）
+    const mSty = new Uint8Array(MW * MH);                 // ドットの色と消え方（styles の番号）
+    const mCol = new Int32Array(MW).fill(-2147483648);    // その列がいまどの世界の x か（輪が 1 周したら古い列を消す）
+    const mColEnd = new Float32Array(MW);                 // 列の中でいちばん遅く消える時刻（空の列を飛ばす）
+    const styles = [], styleOf = {};
+    let mEndAll = 0, mYlo = MH, mYhi = -1, mImg = null, mCv = null;
     // 1 ドット単位の楕円（塗り）
     const ell = (g, cx, cy, rx, ry) => { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / ((ry + 0.4) * (ry + 0.4))))); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } };
     const charCache = {}, burstCache = {};
@@ -2958,7 +2997,36 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
     }
     // なぞる地面の跡。x は世界の x（景色と一緒に流れる）。life 秒でゆっくり消える
-    function mark(x0, y0, x1, y1, color, lip, life = FX.scratchLife) { marks.push({ x0, y0, x1, y1, t: 0, color, lip, life }); if (marks.length > 600) marks.shift(); }
+    function style(color, life) {
+      const k = color + '|' + life;
+      if (styleOf[k] != null) return styleOf[k];
+      const h = color.slice(1).match(/../g).map((v) => parseInt(v, 16));
+      styles.push({ r: h[0], g: h[1], b: h[2], fade: Math.min(1.5, life * 0.6) }); // 消える前の fade 秒で薄くなる
+      return (styleOf[k] = styles.length - 1);
+    }
+    function dotAt(X, y, sty, end) {
+      const r = y - MY0;
+      if (r < 0 || r >= MH) return;
+      const c = ((X % MW) + MW) % MW;
+      if (mCol[c] !== X) { for (let i = 0; i < MH; i++) mEnd[i * MW + c] = 0; mCol[c] = X; mColEnd[c] = 0; }
+      const i = r * MW + c;
+      mEnd[i] = end; mSty[i] = sty;
+      if (end > mColEnd[c]) mColEnd[c] = end;
+      if (end > mEndAll) mEndAll = end;
+      if (r < mYlo) mYlo = r;
+      if (r > mYhi) mYhi = r;
+    }
+    // 1 ドットの線（世界の x で。画面の x は d が整数なので、丸めの結果は描いていたときと同じ）
+    function markLine(x0, y0, x1, y1, sty, end) {
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+      for (let i = 0; i <= n; i++) dotAt(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), sty, end);
+    }
+    function mark(x0, y0, x1, y1, color, lip, life = FX.scratchLife) {
+      const end = now + life, sc = style(color, life);
+      // 溝: 濃い線（2 ドットの太さ）と、その下の明るい縁
+      markLine(x0, y0, x1, y1, sc, end); markLine(x0 + 1, y0, x1 + 1, y1, sc, end);
+      if (lip) markLine(x0, y0 + 1, x1, y1 + 1, style(lip, life), end);
+    }
     // 小さな粒を n 個、(x, y) から上へ散らす（掘った土、草の切れはし、花びら）
     function spray(x, y, color, n = 4, sp = 40) {
       for (let i = 0; i < n; i++) {
@@ -2975,7 +3043,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
     }
     // 波が来た: y より下の跡を消し始める
-    function wash(y) { for (const m of marks) if (Math.max(m.y0, m.y1) >= y && m.life - m.t > 0.5) m.t = m.life - 0.5; }
+    function wash(y) {
+      if (mEndAll <= now) return;
+      const r0 = Math.max(mYlo, Math.ceil(y) - MY0), soon = now + 0.5;
+      for (let c = 0; c < MW; c++) {
+        if (mColEnd[c] <= now) continue;
+        for (let r = r0; r <= mYhi; r++) { const i = r * MW + c; if (mEnd[i] > soon) mEnd[i] = soon; }
+      }
+    }
 
     function update(dt) {
       for (const p of pops) p.t += dt;
@@ -2986,8 +3061,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       dots = dots.filter((d) => d.t < d.life);
       for (const c of clouds) { c.t += dt; c.x += c.vx * dt; }
       clouds = clouds.filter((c) => c.t < c.life);
-      for (const m of marks) m.t += dt;
-      marks = marks.filter((m) => m.t < m.life);
+      now += dt;
+      if (mEndAll && mEndAll <= now) { mEnd.fill(0); mColEnd.fill(0); mEndAll = 0; mYlo = MH; mYhi = -1; } // 全部消えた
       seq++;
     }
 
@@ -3006,18 +3081,35 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1);
     }
 
-    // 地面に描く跡（物より下に描く）
+    // 地面に描く跡（物より下に描く）。窓の左右 8 ドットまで
     function drawGround(g, d = 0) {
-      for (let m of marks) {
-        g.globalAlpha = Math.min(1, (m.life - m.t) / Math.min(1.5, m.life * 0.6));
-        const x0 = m.x0 - d, x1 = m.x1 - d;
-        if (Math.max(x0, x1) < -4 || Math.min(x0, x1) > cfg.view.w + 4) continue;
-        m = Object.assign({}, m, { x0, x1 });
-        // 溝: 濃い線と、その下の明るい縁（2 ドット）
-        g.fillStyle = m.color; line(g, m.x0, m.y0, m.x1, m.y1); line(g, m.x0 + 1, m.y0, m.x1 + 1, m.y1);
-        if (m.lip) { g.fillStyle = m.lip; line(g, m.x0, m.y0 + 1, m.x1, m.y1 + 1); }
+      if (mEndAll <= now) return;
+      const xa = -8, W = cfg.view.w + 16, ya = mYlo, H = mYhi - mYlo + 1;
+      if (!mCv || mCv.width < W) { mCv = B.mk(W, MH); mImg = mCv.getContext('2d').createImageData(W, MH); }
+      const P = mImg.data, IW = mImg.width;
+      new Uint32Array(P.buffer, 0, IW * H).fill(0);
+      let any = false;
+      for (let x = 0; x < W; x++) {
+        const X = x + xa + d, c = ((X % MW) + MW) % MW;
+        if (mCol[c] !== X || mColEnd[c] <= now) continue;
+        for (let r = ya; r <= mYhi; r++) {
+          const e = mEnd[r * MW + c];
+          if (e <= now) continue;
+          const st = styles[mSty[r * MW + c]], o = ((r - ya) * IW + x) * 4;
+          P[o] = st.r; P[o + 1] = st.g; P[o + 2] = st.b; P[o + 3] = Math.round(Math.min(1, (e - now) / st.fade) * 255);
+          any = true;
+        }
       }
-      g.globalAlpha = 1;
+      if (!any) return;
+      const mg = mCv.getContext('2d');
+      mg.putImageData(mImg, 0, 0, 0, 0, W, H);
+      g.drawImage(mCv, 0, 0, W, H, xa, MY0 + ya, W, H);
+    }
+    // 跡のドットの数（テスト用）
+    function markDots() {
+      let n = 0;
+      for (let i = 0; i < mEnd.length; i++) if (mEnd[i] > now && mCol[i % MW] !== -2147483648) n++;
+      return n;
     }
     // 物より上に描く演出
     function draw(g) {
@@ -3073,7 +3165,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
     }
 
-    return { word, ripple, trail, star, cloud, flick, burstDots, mark, spray, guide, wash, update, draw, drawGround, ring, counts: () => ({ pops: pops.length, ripples: ripples.length, dots: dots.length, marks: marks.length, clouds: clouds.length }) };
+    return { word, ripple, trail, star, cloud, flick, burstDots, mark, spray, guide, wash, update, draw, drawGround, ring, counts: () => ({ pops: pops.length, ripples: ripples.length, dots: dots.length, marks: markDots(), clouds: clouds.length }) };
   }
 
   Game.fx = { create };
@@ -3305,6 +3397,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (kind === 'closed') { dot(g, 0, ex - 1, ey); dot(g, 0, ex, ey + 1, 3, 1); dot(g, 0, ex + 3, ey); }
     else if (kind === 'happy') { dot(g, 0, ex - 1, ey + 1); dot(g, 0, ex, ey, 3, 1); dot(g, 0, ex + 3, ey + 1); }
     else if (kind === 'squint') { dot(g, 0, ex, ey - 2); dot(g, 0, ex + 1, ey - 1); dot(g, 0, ex + 1, ey, 2, 1); dot(g, 0, ex + 1, ey + 1); dot(g, 0, ex, ey + 2); } // 横向きなので片目の「>」だけ
+    else if (kind === 'cross') grid(g, ['.000.', '06600', '06000', '06600', '.000.'], ex - 1, ey - 3); // 寄り目: 白目の中で、黒目が前（鼻の上の虫のほう）へ寄る
     else if (kind === 'wide') grid(g, ['.000.', '06600', '06000', '00006', '.000.'], ex - 1, ey - 3);
     else grid(g, ['.00.', '0066', '0006', '0000', '.00.'], ex, ey - 2);
   }
@@ -3537,6 +3630,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // おみやげを投げてくれたら、目を丸くして小さく口を開ける
         if (s.sight && s.sight.bye && s.sight.bye.kind === 'gift' && u >= 1.6) { p.eyes = 'wide'; p.mouth = 'small'; p.look = 1; }
         break;
+      // 組み合わせ: てんとう虫が鼻にとまって、寄り目で見る（少し縮こまって、口を小さく）
+      case 'cross': p.eyes = 'cross'; p.mouth = 'small'; p.hatY = u < 0.1 ? -1 : 0; p.squash = u < 0.12 ? 1 : 0; break;
       // 組み合わせの見本（demo.js）。時刻は config.demo.fire に合わせる
       //   toss: ほっぺから出して持つ → 振りかぶる → 前へ投げる → 着くのを見る / blow: 息を吸ってほっぺをふくらませる → 前へ吹く / call: 前の物に気づく → 「チュッ」と鳴く
       case 'demo':
@@ -3562,7 +3657,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
     if (s.pet && s.t - s.pet.lastT <= cfg.pet.gapMs / 1000 && h.act !== 'roll') p.eyes = 'happy';
     // 身なりの組み合わせ（立ち止まって見ている）: 目を細めて会釈を返す
-    if (s.meet && Game.lands.MEET[s.meet.id].how === 'pass' && h.act === 'stand') {
+    if (s.meet && (Game.lands.MEET[s.meet.id].how === 'pass' || s.meet.id === 'snowmanFoot') && h.act === 'stand') {
       // はじめは目を開けて見て、相手が応えたら会釈（頭を 2 ドット下げて止め、戻す）
       const v = s.t - s.meet.t0;
       if (v < 0.45) { p.look = 1; p.eyes = 'open'; } else if (v < 1.0) { p.eyes = 'happy'; p.bob = v < 0.55 || v > 0.9 ? 1 : 2; p.lean = 1; }
@@ -3720,9 +3815,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (m === 'crownFlower') { const u = since / 0.9, k = u < 0.35 ? ease(u / 0.35) : u < 0.6 ? 1 : 1 - ease((u - 0.6) / 0.4); bx = -Math.round(4 * k); by = Math.round(3 * k); bend = k; }
     // てんとう虫がとまる: 重みで少ししなって、羽をたたむ
     if (m === 'bugFlower' && since >= 0.5) { perch = true; fold = clamp((since - 0.5) / 0.4, 0, 1); sw = wob(since - 0.5, 0.8, 2, 16); by = since < 0.7 ? 1 : 0; }
+    // バッタが頭に乗って、びよんとしなる（下がって → 跳ね返る）
+    if (m === 'hopperFlower' && since >= 0.5) { const v = since - 0.5; by = v < 0.2 ? Math.round(4 * ease(v / 0.2)) : Math.round(4 * Math.cos((v - 0.2) * 16) * Math.exp(-(v - 0.2) * 5)); }
+    // レイで通りすぎると、ぱっと咲く（もう咲いていたら、揺れるだけ）
+    let lei = -1;
+    if (m === 'leiFlower') { lei = since; const was = before(o, st) === 'bloom'; st = 'bloom'; since = was ? 99 : Math.max(0, since - 0.15); sw = wob(lei, 0.8, 1, 14); }
     // 種が花の真ん中に落ちて、ひまわりに開く
     if (m === 'seedFlower') { if (since < 0.35) seed = since / 0.35; else sun = ease((since - 0.35) / 0.5); }
-    st = before(o, st);
+    if (lei < 0) st = before(o, st);
     shadow(g, x, y, 5);
     grid(g, STEM, x - 4, y - 10);
     // おじぎ: 茎の上のほうも左へしなる
@@ -3744,6 +3844,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     } else grid(g, BUD, hx - 3, hy - 4, { P, Q, H });
     if (seed >= 0) grid(g, ['.g.', 'gfg', 'gcg', 'gfg', '.g.'], hx - 1, Math.round(hy - 12 + 10 * seed * seed)); // 小さな種（こげ茶に明るい縦すじ）が真ん中へ落ちる
     if (perch) perchBug(g, hx + 3, hy - (sun > 0 ? 6 : st === 'bloom' ? 5 : 4), fold); // 真上から少し横へずらして、はみ出させる
+    // レイ: 花びらが 3 枚、ハムスターのほう（左上）へ舞う（2×2 → 1 ドット → なし、と段で消える）
+  }
+  // レイ × 花: 花びらがハムスターの胸のレイへ飛んで、仲間に入る（ハムスターより手前。front から）
+  function leiPetals(g, b, lei) {
+    const [P, Q] = PETAL[Math.floor(keyHash(b.key) * PETAL.length)], L = Game.config.layout, hx = b.x, hy = b.y - 15;
+    for (let i = 0; i < 3; i++) {
+      const v = (lei - 0.2 - i * 0.12) / 0.8; if (v < 0 || v > 1) continue;
+      const qx = Math.round(lerp(hx - 4, L.hamX + 12 + i * 3, ease(v))), qy = Math.round(lerp(hy - 4, L.footY - 14, ease(v)) - Math.sin(Math.PI * v) * 8 + Math.sin(v * 9 + i));
+      if (v < 0.7) { px(g, Q, qx, qy, 2, 1); px(g, P, qx + 1, qy + 1, 2, 1); px(g, 'g', qx + 2, qy); } else px(g, P, qx, qy);
+    }
   }
 
   // てんとう虫（上から見た形。頭が右。はねの合わせ目は横）
@@ -3754,6 +3864,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (st === 'fly' && since < 0.7) {
       fly = true; const u = since / 0.7;
       lx = Math.round(x - def.dx * (1 - u)); ly = Math.round(y - 3 - Math.sin(Math.PI * u) * 22);
+    } else if (st === 'meet' && o.st.meet === 'bugFoot') {
+      // 足元: 羽を開いて少し浮いたら、小さくなってハムスターの鼻へ（飛ぶ間と鼻の上は props.front が描く）
+      if (since >= 0.12) return;
+      fly = true; ly = y - 3 - Math.round(since / 0.12 * 3);
     } else if (st === 'meet') {
       // 花へ飛んでいって、とまる（とまったあとは花の絵が描く）
       const b = mate(s, o);
@@ -3795,6 +3909,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 茎と葉
     px(g, 'p', x - 1, y - 9, 3, 10); px(g, 'n', x, y - 9, 1, 10);
     grid(g, ['pp....pp', 'pmp..pmp', '.pmppmp.'], x - 4, y - 2);
+    if (st === 'meet' && o.st.meet === 'puffFoot') {
+      // 足元: ハムスターが通った風で、種が 1 つずつ左上へ舞い上がる（綿毛の頭は少しずつ減る）
+      // 頭は茎に乗ったまま小さくなる（放射の種の毛つき）。空になったら、はらったあとと同じ形。飛ぶ種は props.front
+      const left = 5 - Math.min(5, Math.floor(since / 0.12));
+      if (left > 0) {
+        const r = 3 + left, cy = y - 9 - r;
+        g.fillStyle = PAL[5]; ell(g, x, cy, r, r); g.fillStyle = PAL[6]; ell(g, x - 1, cy - 1, r - 1, r - 1);
+        const n = Math.max(6, r * 2);
+        for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2; px(g, 4, Math.round(x + Math.cos(an) * r * 0.5), Math.round(cy + Math.sin(an) * r * 0.5)); px(g, i % 2 ? 5 : 4, Math.round(x + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r)); }
+        oell(g, x, cy, 1, 1, PAL.d, PAL.y);
+      } else { oell(g, x, y - 10, 2, 1, PAL.c, PAL.y); px(g, 6, x - 2, y - 13); px(g, 6, x + 2, y - 14); px(g, 5, x - 1, y - 12); px(g, 5, x + 1, y - 12); }
+      return;
+    }
     if (st === 'blown' || st === 'meet') { oell(g, x, y - 10, 2, 1, PAL.c, PAL.y); px(g, 6, x - 2, y - 13); px(g, 6, x + 2, y - 14); px(g, 5, x - 1, y - 12); px(g, 5, x + 1, y - 12); return; }
     const w = wob(since, 0.4, 1, 30), cx = x + w, cy = y - 17;
     g.fillStyle = PAL[5]; ell(g, cx, cy, 9, 9);
@@ -3826,6 +3953,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const { x, y } = o, a0 = g.globalAlpha;
     let hx = x, hy = y;
     if (st === 'hop' && since < 0.5) { const u = since / 0.5; hx = Math.round(x - def.dx * (1 - u)); hy = Math.round(y - Math.sin(Math.PI * u) * 16); }
+    else if (st === 'meet') {
+      // 花の頭へ跳んで乗り、花がしなって戻る勢いで高く跳んで去る（画面の上へ出る）
+      const b = mate(s, o);
+      if (!b) return;
+      const top = b.y - 19; // 足がつぼみの上の縁に乗る
+      if (since < 0.5) { const u = since / 0.5; hx = Math.round(lerp(x - def.dx, b.x, u)); hy = Math.round(lerp(y, top, u) - Math.sin(Math.PI * u) * 12); }
+      else if (since < 0.7) { hx = b.x; hy = top + Math.round(4 * ease((since - 0.5) / 0.2)); }
+      else { const u = (since - 0.7) / 0.6; hx = Math.round(b.x + 40 * u); hy = Math.round(top + 4 - 190 * u + 30 * u * u); } // 終わるときは画面の上の外
+      if (hy > y - 30) shadow(g, hx, y, 6, 0.12); // 影は低い間だけ
+      grid(g, HOPPER, hx - 8, hy - 10);
+      return;
+    }
     else if (st === 'away') {
       const seg = [[0, 0.3, 0, 14, 0, 10], [0.3, 0.6, 14, 28, 0, 14], [0.6, def.away, 28, 84, -30, 20]];
       for (const [t0, t1, x0, x1, y1, h] of seg) {
@@ -3853,6 +3992,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (m === 'frogWeed' && since >= 0.36) return; // 葉の中へもぐった（あとは水草の絵が描く）
       if (since < 0.45) { const u = since / (m === 'frogWeed' ? 0.36 : 0.45); fx = Math.round(lerp(x - def.dx, tx, u)); fy = Math.round(lerp(y, ty, u) - Math.sin(Math.PI * u) * 18); }
       else sq = since < 0.9 ? 2 : since < 1.05 ? 1 : 0;
+    } else if (m === 'berryFrog') {
+      // いちごを舌でぺろっと取って（舌は frogTongue）、もぐもぐ（のどを小さく 3 回）
+      if (since > 0.5 && since < 1.3) sq = Math.floor((since - 0.5) / 0.14) % 2;
+    } else if (m === 'frogFrog') {
+      const b = mate(s, o), tx = b ? b.x + FROG_BESIDE : x;
+      if (o.key === s.meet.keyA) {
+        // 跳んで、相手の左どなりに着く。そのあと交互に「ケロ」→ 2 匹そろって「ケロ」
+        if (since < 0.45) { const u = since / 0.45; fx = Math.round(lerp(x - def.dx, tx, u)); fy = Math.round(y - Math.sin(Math.PI * u) * 18); }
+        else { fx = tx; sq = (since > 0.5 && since < 0.7) || (since > 0.95 && since < 1.2) ? 2 : 0; }
+      } else sq = (since > 0.72 && since < 0.92) || (since > 0.95 && since < 1.2) ? 2 : 0;
+    } else if (m === 'leafhatFrog') {
+      // 帽子を見上げる（目が上へ）→ ぽんと頭に小さな葉
+      sq = since > 0.55 && since < 0.7 ? 1 : 0;
     } else if (m === 'packFrog') {
       // リュックのかえると一緒に「ケロケロ」: のどを 2 回ふくらませる（間に休み）
       sq = since < 0.25 || (since > 0.4 && since < 0.65) ? 2 : 0;
@@ -3882,17 +4034,42 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     for (const s2 of [-1, 1]) { px(g, 'g', fx + s2 * 4 - 2, fy - 1, 5, 2); px(g, 'm', fx + s2 * 4 - 1, fy - 1, 3, 1); }
     // 目（頭の上に飛び出す）と口とほっぺ
     // 目: 頭の上の緑のこぶに、黒い目と白い光
-    for (const ex of [-4, 4]) { oell(g, fx + ex, by - 5, 3, 3, PAL.m, PAL.g); px(g, 0, fx + ex - 1, by - 6, 3, 3); px(g, 0, fx + ex, by - 7); px(g, 6, fx + ex - 1, by - 6); }
+    const up = m === 'leafhatFrog' && since < 0.6 ? 1 : 0; // 見上げる: 黒目が 1 ドット上
+    for (const ex of [-4, 4]) { oell(g, fx + ex, by - 5, 3, 3, PAL.m, PAL.g); px(g, 0, fx + ex - 1, by - 6 - up, 3, 3); px(g, 0, fx + ex, by - 7 - up); px(g, 6, fx + ex - 1, by - 6 - up); }
+    // 頭の葉（葉っぱの帽子で通りすぎたあと、ずっと）
+    if ((o.st && o.st.keeps && o.st.keeps.includes('leafhat')) || (m === 'leafhatFrog' && since >= 0.55)) grid(g, FROG_LEAF, fx - 5, by - 13 - (m === 'leafhatFrog' && since < 0.65 ? 1 : 0));
+    if (m === 'berryFrog') frogTongue(g, fx, by, since);
     if (pouch) { oell(g, fx, by + 4, 3, 2, PAL.c, PAL.g); px(g, 'x', fx + 1, by + 5, 2, 1); px(g, 6, fx - 2, by + 3); }
     px(g, 'g', fx - 3, by + 1, 7, 1); px(g, 'g', fx - 4, by); px(g, 'g', fx + 4, by);
     px(g, 'w', fx - 6, by, 2, 1); px(g, 'w', fx + 5, by, 2, 1);
     px(g, 'l', fx - 3, by - 3, 2, 1);
   }
 
+  const FROG_BESIDE = Game.lands.MEET.frogFrog.besideA; // かえる → かえる: 相手の左どなり（1 ドットあける。終わったあとの置き直しと同じ値）
+  const FROG_LEAF = ['....on.....', '.ooooonooo.', 'ommmmnmmmmo', 'onnnnnnnnno', '.ooooooooo.']; // 頭にのせる、ハムスターの葉っぱの帽子を小さくした葉
+  // いちご → かえる: 舌がのびて、上にあるいちごを取って口へ戻す
+  function frogTongue(g, fx, by, since) {
+    // 頭の上のいちごが顔の前を口へ落ちて、口を開けてぱくっ（舌は顔に線が描かれて見えるので使わない）
+    if (since >= 0.26 && since < 0.36) { px(g, 'g', fx - 2, by + 1, 5, 2); px(g, 'w', fx - 1, by + 2, 3, 1); }
+    if (since < 0.15) smallFood(g, 'strawberry', fx, by - 12);
+    else if (since < 0.32) smallFood(g, 'strawberry', fx, Math.round(lerp(by - 12, by + 1, ease((since - 0.15) / 0.17))));
+  }
+
   // あわ（ふわふわ浮く。虹色に光る）
   function bubble(g, o, s, t, st, since) {
     let { x, y } = o, rr = 6.5;
     let shade = true;
+    if (meetOf(o, st) === 'bubbleFoot') {
+      // ハムスターの足に寄って当たり、「パチン」と割れる（しずくが 6 つ散って、点 → なし）
+      if (since < 0.15) x = Math.round(x - 6 * ease(since / 0.15));
+      else {
+        const cx = x - 6, cy = y - 14;
+        if (since < 0.21) { for (let i = 0; i < 12; i += 2) { const a = (i / 12) * Math.PI * 2; px(g, 6, Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 6)); } return; } // 割れた輪
+        const v = (since - 0.21) / 0.4;
+        if (v < 1) for (let i = 0; i < 6; i++) { const a = -1.3 + i * 0.52, r = 4 + v * 8; bubbleDot(g, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.8), v < 0.5 ? 1 : v < 0.8 ? 0.4 : 0); } // 右半分へ（ハムスターに隠れない）
+        return;
+      }
+    }
     if (meetOf(o, st) === 'frogBubble') {
       if (since >= 0.45) return;
       const a = mate(s, o);
@@ -3971,7 +4148,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (m) {
       const was = before(o, st) === 'open';
       // 泡が当たると開いて、泡をぷっと吐く / 麦わら帽子で通りすぎると開いて、真珠がきらり
-      const [t0, t1] = m === 'foamShell' ? [0.35, 0.95] : [0, 0.95];
+      const [t0, t1] = m === 'foamShell' ? [0.35, 0.95] : m === 'shellFoot' ? [0.15, 0.85] : [0, 0.95]; // 足元: 開いて水をぴゅっ（水は props.front）
       open = was || (since >= t0 && since < t1); tw = since >= t0 ? wob(since - t0, 0.3, 1, 30) : 0;
       if (m === 'foamShell' && since >= 0.55) bub = since < 0.65 ? 0 : (since - 0.65) / 0.55; // すきまの前で一瞬止まってから上がる
       if (m === 'strawShell' && since >= 0.3 && since < 0.95) star = Math.sin(Math.PI * (since - 0.3) / 0.65);
@@ -4002,6 +4179,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 足元: 左のはさみをハムスターの足へのばして、ちょん / 泡: 泡まみれになって、泡が 1 つずつ消える
     const reach = m === 'crabFoot' ? Math.sin(Math.PI * clamp((since - 0.05) / 0.5, 0, 1)) : 0, snip = m === 'crabFoot' && since > 0.22 && since < 0.4;
     const suds = m === 'foamCrab' && since >= 0.4 ? 1 - (since - 0.4) / 1.0 : 0;
+    // とうもろこし: 両方のはさみで持って、かじる / 貝の首飾り: 両方のはさみを交互に振る
+    const corn = m === 'cornCrab' ? since : -1, wave = m === 'shellsCrab' && since < 1.15 ? Math.floor(since / 0.16) % 2 : -1;
     if (m) st = before(o, st);
     const off = st === 'scuttle' && since < 0.9 ? Math.round(Math.sin((since / 0.9) * Math.PI) * 20) : 0;
     const cx = x + off, cy = y - 5, leg = Math.floor(t * (off ? 12 : 2)) % 2;
@@ -4016,10 +4195,20 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     g.fillStyle = PAL.i; ell(g, cx, cy - 1, 6, 3);
     px(g, 'w', cx - 4, cy - 3, 3, 1);
     // はさみ
+    // とうもろこし（はさみの間。かじるほど粒が減る）
+    const cornY = cy - 14 + (corn > 0.25 && corn < 1.35 ? Math.floor(corn / 0.12) % 2 : 0); // 目の上
+    if (corn >= 0 && corn < 1.45) {
+      const yy = corn < 0.2 ? Math.round(lerp(cy - 16, cornY, ease(corn / 0.2))) : cornY, left = corn < 0.3 ? 3 : Math.max(0, 3 - Math.floor((corn - 0.3) / 0.35));
+      if (left > 0) { const rows = CORN_BITE[3 - left]; grid(g, rows, cx - 2, yy - 2); }
+      else px(g, 'm', cx, yy, 1, 1);
+      if (corn > 0.35 && corn < 1.35) { const v = (corn * 3) % 1; px(g, 'l', cx - 3 + Math.floor(corn * 7) % 7, Math.round(yy + 3 + v * 8)); } // こぼれた粒
+    }
     for (const sd of [-1, 1]) {
       if (sd < 0 && m === 'crabFoot') continue;
       const rx = 0, wig = suds > 0 ? Math.floor(since * 8) % 2 : 0;
-      const hx = cx + sd * 10 - rx, hy = cy - 5 + (off ? leg : 0) - wig;
+      let hx = cx + sd * 10 - rx, hy = cy - 5 + (off ? leg : 0) - wig;
+      if (corn >= 0 && corn < 1.45) { hx = cx + sd * 7; hy = cornY; const ax = cx + sd * 6 - (sd < 0 ? 1 : 0); px(g, 'g', ax, hy + 3, 2, cy - 3 - (hy + 3)); px(g, 'h', ax + (sd < 0 ? 1 : 0), hy + 3, 1, cy - 3 - (hy + 3)); } // とうもろこしを両側から持つ（肩からはさみまで腕）
+      if (wave >= 0) hy -= (wave === (sd < 0 ? 0 : 1)) ? 3 : 0;                           // 左右交互に振る
       px(g, 'g', cx + sd * 6 - (sd < 0 ? 2 : 0) - rx, cy - 3, 3 + rx, 2);
       oell(g, hx, hy, 3, 3, PAL.i, PAL.g);
       px(g, 'g', hx - 1 + sd, hy - 3, 1, snip && sd < 0 ? 1 : 3); // 切れこみ（ちょんで閉じる）
@@ -4039,17 +4228,29 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
   }
 
+  // かじったとうもろこし（粒が上から減る）
+  const CORN_BITE = [['.mmm.', 'gklkg', 'glklg', 'gklkg', '.ggg.'], ['.....', '.ggg.', 'glklg', 'gklkg', '.ggg.'], ['.....', '.....', '.ggg.', 'gklkg', '.ggg.']];
+
   // 泡（はま）: 白い泡のかたまり
   function foam(g, o, s, t, st, since) {
-    let { x, y } = o, k = 1;
+    let { x, y } = o, k = 1, foamN = 5;
     const m = meetOf(o, st);
-    if (m) {
+    if (m === 'foamFoam' && s.meet && o.key === s.meet.keyB) {
+      // くっつかれた側: 大きくふくらんで（0.35〜0.8）、ぷちぷち割れる（小さな泡が上がって、輪 → 点 → なし）
+      if (since < 0.35) k = 1; else k = since < 0.8 ? 1 + 0.45 * ease((since - 0.35) / 0.2) : 1.45;
+      if (since >= 0.8) {
+        // かたまりを 1 つずつ減らしながら、ぷちぷち小さな泡が上がる
+        foamN = Math.max(0, 5 - Math.floor((since - 0.8) / 0.08));
+        for (let i = 0; i < 7; i++) { const v = (since - 0.8 - i * 0.05) / 0.5; if (v < 0 || v > 1) continue; bubbleDot(g, x - 7 + i * 2 + Math.round(Math.sin(i * 2.3) * 2), Math.round(y - 6 - v * 16 - (i % 3) * 3), v < 0.5 ? 1 : v < 0.8 ? 0.4 : 0); }
+        if (!foamN) return;
+      }
+    } else if (m) {
       const T1 = m === 'foamCrab' ? 0.4 : 0.35, b = mate(s, o);
       if (since >= T1 || !b) return;
       const u = ease(since / T1); x = Math.round(lerp(x, b.x, u)); y = Math.round(lerp(y, b.y - 2, u) - Math.sin(Math.PI * u) * 10); k = 1 - u * 0.5;
     }
     shadow(g, x, y, 7, 0.15);
-    for (const [dx0, dy0, r0] of [[-5, -3, 3], [1, -6, 4], [5, -2, 3], [-1, -2, 3], [-3, -8, 2]]) {
+    for (const [dx0, dy0, r0] of [[-5, -3, 3], [1, -6, 4], [5, -2, 3], [-1, -2, 3], [-3, -8, 2]].slice(0, foamN)) {
       const dx = Math.round(dx0 * k), dy = Math.round(dy0 * k), r = Math.max(1, Math.round(r0 * k));
       const b = Math.round(Math.sin(t * 3 + dx) * 0.6), cy = y + dy + b;
       oell(g, x + dx, cy, r, r, PAL[6], PAL[5]);
@@ -4063,8 +4264,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function mushroom(g, o, s, t, st, since) {
     const { x, y } = o, m = meetOf(o, st);
     // 落ち葉が当たる（0.4 秒め）・ハムスターが跳ねる（すぐ）と、ぽよん
-    let sq = 0, ss = null, dn = 0;
-    if (m) {
+    let sq = 0, ss = null, dn = 0, capX = 0, acorn = -1;
+    const dot = (o.st && o.st.keeps && o.st.keeps.includes('dot')) || (m === 'acornShroom' && since >= 0.5);
+    if (m === 'acornhatShroom') {
+      // どんぐりの帽子にあいさつ: 傘をハムスターのほう（左）へくいっと傾けて、戻す
+      const u = since / 1.0, k = u < 0.3 ? ease(u / 0.3) : u < 0.6 ? 1 : 1 - ease((u - 0.6) / 0.4);
+      capX = -Math.round(2 * k); dn = Math.round(2 * k); st = before(o, st); since = 9;
+    } else if (m === 'acornShroom') {
+      // どんぐりが傘に乗る → ぷくっと縮んで伸びる → どんぐりが傘にしずんで、白い水玉が 1 つ増える
+      acorn = since;
+      const v = since - 0.15;
+      if (v >= 0 && v < 0.6) [sq, ss, dn] = v < 0.15 ? [-1, 1, 2] : v < 0.3 ? [1, -1, -1] : v < 0.45 ? [-1, 0, 1] : [0, 0, 0];
+      st = before(o, st); since = 9;
+    } else if (m) {
       // 全体がつぶれる（傘が下がって横に広がり、柄が短く）→ 行き過ぎて伸びる → 少しつぶれる → 止まる。柄の下は地面のまま
       //   足元（ハムスターが跳ねる）は、ハムスターより少し先に縮む
       const t0 = m === 'leafShroom' ? 0.4 : 0, v = since - t0;
@@ -4078,13 +4290,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     oell(g, x, y - 4 + ss, 4, 4 - ss, PAL.c, PAL.g); px(g, 'x', x + 2, y - 5 + ss, 2, 4 - ss);
     px(g, 0, x - 2, y - 4 + ss); px(g, 0, x + 1, y - 4 + ss); px(g, 'w', x - 3, y - 3 + ss); px(g, 'w', x + 2, y - 3 + ss);
     // 傘
-    const cy = y - 11 + sq + dn, rx = 9 - sq, ry = 5 + sq;
-    oell(g, x, cy, rx, ry, PAL.h, PAL.g);
-    g.fillStyle = PAL.i; ell(g, x - 1, cy - 1, rx - 1, ry - 1);
-    px(g, 'c', x - rx + 2, cy + ry - 1, (rx - 2) * 2 + 1, 1); // ひだ
-    // 白い点と光
-    for (const [dx, dy, r] of [[-4, -1, 1], [3, -2, 1], [0, -4, 0], [6, 1, 0], [-7, 1, 0]]) { g.fillStyle = PAL[6]; ell(g, x + dx, cy + dy, r + 1, r); }
-    px(g, 'w', x - 5, cy - 3, 2, 1);
+    const cy = y - 11 + sq + dn, rx = 9 - sq, ry = 5 + sq, cx = x + capX;
+    oell(g, cx, cy, rx, ry, PAL.h, PAL.g);
+    g.fillStyle = PAL.i; ell(g, cx - 1, cy - 1, rx - 1, ry - 1);
+    px(g, 'c', cx - rx + 2, cy + ry - 1, (rx - 2) * 2 + 1, 1); // ひだ
+    // 白い点と光（どんぐりを乗せたきのこは、点が 1 つ増える）
+    for (const [dx, dy, r] of [[-4, -1, 1], [3, -2, 1], [0, -4, 0], [6, 1, 0], [-7, 1, 0]].concat(dot ? [[1, 1, 1]] : [])) { g.fillStyle = PAL[6]; ell(g, cx + dx, cy + dy, r + 1, r); }
+    px(g, 'w', cx - 5, cy - 3, 2, 1);
+    // 乗ったどんぐり（傘のてっぺんへ落ちて、0.5 秒で傘にしずむ）
+    if (acorn >= 0 && acorn < 0.5) { const yy = acorn < 0.15 ? Math.round(lerp(cy - ry - 10, cy - ry - 2, ease(acorn / 0.15))) : cy - ry - 2 + Math.round((acorn - 0.15) / 0.35 * 3); smallFood(g, 'acorn', cx + 1, yy); }
   }
 
   // りんごの木（ゆらすと実が落ちる）
@@ -4148,6 +4362,23 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       spin(b.x + v * 70, b.y - 22 - v * 64 - Math.sin(Math.PI * Math.min(1, v * 2)) * 6, since);
       return;
     }
+    if (m === 'leafFoot' && !o.front) { shadow(g, x, y, 4, 0.12); return; } // 足元: 葉は front（ハムスターより手前）で描く
+    if (m === 'leafFoot') {
+      // ハムスターの足元で、くるっと渦を巻いて舞い上がり、ひらひら元の所へ落ちる
+      const u = since / 1.2;
+      if (u < 0.5) { const w = u / 0.5, a = w * Math.PI * 3; spin(x - 4 + Math.cos(a) * 6, y - 5 - w * 16 + Math.sin(a) * 2, since); }
+      else { const w = ease((u - 0.5) / 0.5); spin(x - 4 + (4 * w) + Math.sin(w * 8) * 3, y - 21 + 16 * w, since * 0.5); }
+      return;
+    }
+    if (m === 'leafLeaf') {
+      // 飛んできた葉と、くっつかれた葉が、2 枚でくるくる回りながら右上の画面の外へ舞っていく
+      const isA = s.meet && o.key === s.meet.keyA, b = isA ? mate(s, o) : o;
+      if (!b) return;
+      if (isA && since < 0.35) { const u = ease(since / 0.35); spin(lerp(x, b.x, u), lerp(y - 5, b.y - 5, u) - Math.sin(Math.PI * u) * 6, since); return; }
+      const v = Math.max(0, (since - 0.35) / 1.15), a = since * 9 + (isA ? Math.PI : 0);
+      spin(b.x + v * 70 + Math.cos(a) * 5, b.y - 5 - v * 160 + Math.sin(a) * 3, since + (isA ? 0.05 : 0));
+      return;
+    }
     if (m === 'capeLeaf') {
       // 背中（マント）のまわりを 1 周して、左上の外へ。輪のうしろ半分はハムスターの後ろ（props）、前半分は手前（front）に描く
       // 輪の中心はマントの付け根の高さ。うしろ側は高く通って、背中の輪郭の上から葉先がのぞく
@@ -4174,7 +4405,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function nut(g, nx, ny) { grid(g, ['.gg.', 'gfeg', 'gffg', '.gg.'], nx - 1, ny - 2); }
   function snowman(g, o, s, t, st, since) {
     const { x, y } = o, m = meetOf(o, st);
-    let sw = m ? 0 : wob(since, 0.7, 2, 20), hy0 = 0, look = 0, blush = 0, arm = 0, sneeze = 0, nose = o.st && o.st.keep === 'nose' ? 1 : 0, fly = -1, flake = -1;
+    let sw = m ? 0 : wob(since, 0.7, 2, 20), hy0 = 0, look = 0, blush = 0, arm = 0, sneeze = 0, nose = keeps(o, 'nose') ? 1 : 0, fly = -1, flake = -1, button = keeps(o, 'button'), seedFall = -1, hatUp = 0, shiver = 0, lookUp = 0, armR = 0;
     let big = 0, jump = 0;
     if (m === 'nutSnowman') { if (since < 0.3) fly = since / 0.3; else { nose = 1; big = since < 0.55 ? 1 : 0; jump = since > 0.3 && since < 0.45 ? 1 : 0; } }
     if (m === 'flakeSnowman') {
@@ -4184,15 +4415,28 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       else if (since < 0.8) { sw = 3; sneeze = (since - 0.55) / 0.25; }
     }
     if (m === 'tophatSnowman') { look = -1; arm = since > 0.1 && since < 1.0 ? (since < 0.22 || since > 0.9 ? 0.5 : 1) : 0; sw = since > 0.35 && since < 1 ? -2 : 0; hy0 = since > 0.35 && since < 1 ? 1 : 0; }
+    // 種 → 雪だるま: 種が体へ落ちて、ボタンになる。うれしくて目を丸くして跳ねる
+    if (m === 'seedSnowman') { if (since < 0.3) seedFall = since / 0.3; else { button = true; big = since < 0.6 ? 1 : 0; jump = since > 0.3 && since < 0.45 ? 1 : 0; } }
+    // 足元: 帽子を持ち上げてあいさつ（帽子が飛んでいたら、枝の手を振る）
+    if (m === 'snowmanFoot') {
+      look = -1;
+      // 右の枝（ハムスターと反対側。いつも見える）で
+      if (before(o, st) !== 'hat') { armR = since > 0.1 && since < 1.1 ? (since < 0.22 || since > 1.0 ? 0.5 : 1) : 0; hatUp = since > 0.25 && since < 0.95 ? 3 : 0; }
+      else armR = since > 0.1 && since < 1.1 ? (Math.floor((since - 0.1) / 0.16) % 2 ? 1 : 0.5) : 0;
+    }
+    // ニット帽: 見上げて、ぶるっと震える（8 回/秒）
+    if (m === 'knitSnowman') { look = -1; lookUp = since < 1.1 ? 1 : 0; if (since > 0.45 && since < 0.95) shiver = Math.floor(since / 0.125) % 2 ? 1 : -1; }
     if (m === 'scarfSnowman') { look = -1; blush = Math.sin(Math.PI * clamp((since - 0.1) / 1.0, 0, 1)); }
     if (m) st = before(o, st);
     shadow(g, x, y, 10, 0.28);
-    const hx = x + sw, hy = y - 19 + hy0 - jump;
+    const hx = x + sw + shiver, hy = y - 19 + hy0 - jump;
     // 腕（シルクハット: 左の腕を頭へ上げて、先の枝分かれを帽子のつばに当てる）
     if (arm === 0.5) { line(g, 'f', x - 8, y - 12, x - 13, y - 18); px(g, 'f', x - 14, y - 19); px(g, 'f', x - 12, y - 19); } // 上げる途中（斜めの短い腕）
     else if (arm) { line(g, 'f', x - 8, y - 12, hx - 8, hy - 6); px(g, 'f', hx - 9, hy - 8, 1, 2); px(g, 'f', hx - 7, hy - 5, 2, 1); }
     else { px(g, 'f', x - 13, y - 12, 6, 1); px(g, 'f', x - 14, y - 14, 1, 2); px(g, 'f', x - 11, y - 13); }
-    px(g, 'f', x + 8, y - 13, 6, 1); px(g, 'f', x + 13, y - 15, 1, 2); px(g, 'f', x + 10, y - 14);
+    if (armR === 0.5) { line(g, 'f', x + 8, y - 12, x + 13, y - 18); px(g, 'f', x + 14, y - 19); px(g, 'f', x + 12, y - 19); } // 右の枝を上げる途中
+    else if (armR) { line(g, 'f', x + 8, y - 12, hx + 8, hy - 6); px(g, 'f', hx + 9, hy - 8, 1, 2); px(g, 'f', hx + 6, hy - 5, 2, 1); } // 帽子のつばに当てる
+    else { px(g, 'f', x + 8, y - 13, 6, 1); px(g, 'f', x + 13, y - 15, 1, 2); px(g, 'f', x + 10, y - 14); }
     // 体（下）と頭（上）。右下に影
     oell(g, x, y - 7, 9, 7, PAL[5], PAL[4]); g.fillStyle = PAL[6]; ell(g, x - 1, y - 8, 7, 5);
     oell(g, hx, hy, 6, 5, PAL[5], PAL[4]); g.fillStyle = PAL[6]; ell(g, hx - 1, hy - 1, 5, 4);
@@ -4201,7 +4445,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     else if (blush > 0.5) { px(g, 0, hx - 4 + look, hy - 1, 2, 1); px(g, 0, hx + 1 + look, hy - 1, 2, 1); } // にこっと目を閉じる
     else if (sneeze < 0) { px(g, 0, hx - 3, hy - 1, 2, 1); px(g, 0, hx + 2, hy - 1, 2, 1); } // 吸いこむ: 半分閉じる
     else if (big) { px(g, 0, hx - 4 + look, hy - 3, 2, 2); px(g, 0, hx + 2 + look, hy - 3, 2, 2); } // 目を丸く
-    else { px(g, 0, hx - 3 + look, hy - 2, 1, 2); px(g, 0, hx + 2 + look, hy - 2, 1, 2); }
+    else { px(g, 0, hx - 3 + look, hy - 2 - lookUp, 1, 2); px(g, 0, hx + 2 + look, hy - 2 - lookUp, 1, 2); }
     if (nose) nut(g, hx, hy + 1); // にんじんの付け根の高さ（両目より下、口より上）
     else { px(g, 'g', hx, hy - 1, 4, 2); px(g, 'j', hx, hy - 1, 3, 1); px(g, 'k', hx, hy - 1); }
     if (sneeze > 0) { g.fillStyle = PAL.g; ell(g, hx, hy + 3, 2, 1); }
@@ -4209,13 +4453,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     else { px(g, 0, hx - 2, hy + 2); px(g, 0, hx - 1, hy + 3, 3, 1); px(g, 0, hx + 2, hy + 2); }
     if (blush > 0) { px(g, 'i', hx - 6, hy + 1, 3, 1); px(g, 'i', hx + 4, hy + 1, 3, 1); }
     else { px(g, 'w', hx - 5, hy + 1, 2, 1); px(g, 'w', hx + 4, hy + 1, 2, 1); }
-    // ボタン
+    // ボタン（種を運ぶと、左に種のボタンが増える）
     px(g, 0, x, y - 9); px(g, 0, x, y - 5);
+    if (button) grid(g, ['.g.', 'gfg', 'gcg', 'gfg', '.g.'], x - 5, y - 9);
+    if (seedFall >= 0) { const u = seedFall, yy = Math.round(lerp(y - 26, y - 9, u * u)); grid(g, ['.g.', 'gfg', 'gcg', 'gfg', '.g.'], x - 5, yy); }
     // マフラー
     px(g, 'h', x - 6 + sw, y - 14, 13, 3); px(g, 'i', x - 5 + sw, y - 14, 11, 2); px(g, 6, x - 3 + sw, y - 14, 1, 2); px(g, 6, x + 2 + sw, y - 14, 1, 2);
     px(g, 'h', x + 3, y - 12, 3, 5); px(g, 'i', x + 4, y - 12, 1, 4);
     // 帽子（1 度めにたたくと飛んでいく。シルクハットとして残るときは贈り物が描く）
-    if (st !== 'hat') hat(g, hx, hy - 4);
+    if (st !== 'hat') hat(g, hx + (hatUp ? 1 : 0), hy - 4 - hatUp);
     else if (!m && since < 0.9 && !o.st.gift) {
       const u = since / 0.9, a0 = g.globalAlpha;
       g.globalAlpha = a0 * (1 - u); hat(g, Math.round(hx + 20 * u), Math.round(hy - 4 - Math.sin(Math.PI * u) * 22)); g.globalAlpha = a0;
@@ -4236,19 +4482,39 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // 雪の結晶（回すと細い線が欠けるので回さない。ゆれて、ときどき光る）
-  function flake(g, o, s, t, st) {
-    if (st === 'meet') return;
-    const { x, y } = o, kh = keyHash(o.key), fy = y - 20 + Math.round(Math.sin(t * 1.5 + kh * 6) * 2), fx = x + Math.round(Math.sin(t * 0.9 + kh * 4) * 1.5);
+  function flake(g, o, s, t, st, since) {
+    const { x, y } = o, kh = keyHash(o.key);
+    let fy = y - 20 + Math.round(Math.sin(t * 1.5 + kh * 6) * 2), fx = x + Math.round(Math.sin(t * 0.9 + kh * 4) * 1.5), R = 6;
+    if (st === 'meet') {
+      if (o.st.meet !== 'flakeFlake' || !s.meet) return;
+      // 雪 → 雪: 飛んだ結晶が相手に重なり（0〜0.35）、大きな結晶になってきらっ（0.35〜0.85）、きらきらの粒になって散る（0.85〜）
+      const isA = o.key === s.meet.keyA, b = isA ? mate(s, o) : o;
+      if (!b) return;
+      if (isA) {
+        if (since >= 0.35) return;
+        const u = ease(since / 0.35); fx = Math.round(lerp(x, b.x, u)); fy = Math.round(lerp(y - 20, b.y - 20, u) - Math.sin(Math.PI * u) * 6);
+      } else {
+        fx = x; fy = y - 20;
+        if (since >= 0.95) {
+          // 粒になって散る（濃い水色と水色。はじめは 2×2、そのあと 1 ドット、なし）
+          const v = (since - 0.95) / 0.35;
+          for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = 4 + v * 14; if (v < 0.8) px(g, i % 2 ? 'r' : 's', Math.round(fx + Math.cos(a) * r), Math.round(fy + Math.sin(a) * r + v * 4), v < 0.4 ? 2 : 1, v < 0.4 ? 2 : 1); }
+          return;
+        }
+        if (since >= 0.35) R = since >= 0.85 ? 6 : 6 + Math.round(3 * ease((since - 0.35) / 0.15)); // 大きい → いつもの → 粒、と段で
+        if (since >= 0.5 && since < 0.8) { const k = Math.sin(Math.PI * (since - 0.5) / 0.3), r = 2 + Math.round(k * 3), sx = fx + 6, sy = fy - 7; px(g, 'l', sx - r, sy, r * 2 + 1, 1); px(g, 'l', sx, sy - r, 1, r * 2 + 1); px(g, 6, sx, sy); }
+      }
+    }
     shadow(g, x, y, 4, 0.12);
     const arms = (c, dx, dy) => {
       g.fillStyle = c;
-      for (let r = -6; r <= 6; r++) {
+      for (let r = -R; r <= R; r++) {
         g.fillRect(fx + r + dx, fy + dy, 1, 2);
         const ax = Math.round(r * 0.5), ay = Math.round(r * 0.87);
         g.fillRect(fx + ax + dx, fy + ay + dy, 2, 1); g.fillRect(fx - ax + dx, fy + ay + dy, 2, 1);
       }
       for (const [ux, uy] of [[1, 0], [-1, 0], [0.5, 0.87], [-0.5, 0.87], [0.5, -0.87], [-0.5, -0.87]]) {
-        const bx = fx + Math.round(ux * 4) + dx, by = fy + Math.round(uy * 4) + dy;
+        const bx = fx + Math.round(ux * (R - 2)) + dx, by = fy + Math.round(uy * (R - 2)) + dy;
         g.fillRect(bx - Math.round(uy * 2), by + Math.round(ux * 2), 1, 1); g.fillRect(bx + Math.round(uy * 2), by - Math.round(ux * 2), 1, 1);
       }
     };
@@ -4273,6 +4539,40 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function front(g, s, t) {
     const m = s.meet; if (!m) return;
     const L = Game.config.layout, since = s.t - m.t0, vis = (k) => k && Game.walk.visible(s).find((v) => v.key === k);
+    if (m.id === 'leafFoot') { const b = vis(m.keyB); if (b) leaf(g, Object.assign({}, b, { front: true }), s, t, 'meet', since); return; }
+    if (m.id === 'leiFlower') { const b = vis(m.keyB); if (b) leiPetals(g, b, since); return; }
+    if (m.id === 'puffFoot') {
+      // 足元の綿毛から舞い上がる種（ハムスターの顔の前を横切る）
+      const b = vis(m.keyB); if (!b) return;
+      for (let i = 0; i < 5; i++) {
+        const v = (since - i * 0.12) / 1.0; if (v < 0 || v > 1) continue;
+        const qx = Math.round(b.x - 2 - v * (16 + i * 5) + Math.sin(v * 8 + i) * 2), qy = Math.round(b.y - 18 - v * (26 + i * 3));
+        if (v < 0.75) { px(g, 5, qx - 2, qy, 5, 1); px(g, 6, qx - 1, qy - 1, 3, 1); px(g, 4, qx, qy + 1, 1, 2); } else px(g, 6, qx, qy);
+      }
+      return;
+    }
+    if (m.id === 'shellFoot') {
+      // 開いた貝から水がぴゅっと、ハムスターの顔へ弧を描いて飛ぶ（しずく 3 つ）→ 顔でぱしゃ（点が散って消える）
+      const b = vis(m.keyB); if (!b) return;
+      const fx0 = b.x - 2, fy0 = b.y - 6, tx = L.hamX + 16, ty = L.footY - 20;
+      for (let i = 0; i < 3; i++) {
+        const v = (since - 0.25 - i * 0.04) / 0.22; if (v < 0 || v > 1) continue;
+        const qx = Math.round(lerp(fx0, tx, v)), qy = Math.round(lerp(fy0, ty, v) - Math.sin(Math.PI * v) * 10);
+        px(g, 's', qx, qy, 2, 2); px(g, 6, qx, qy, 1, 1);
+      }
+      const w = (since - 0.5) / 0.3;
+      if (w >= 0 && w < 1) for (const [dx, dy] of [[-3, -3], [3, -4], [-4, 1], [4, 1], [0, -5]]) { const r = 1 + w * 2; if (w < 0.7) px(g, 's', Math.round(tx + dx * r), Math.round(ty + dy * r)); }
+      return;
+    }
+    if (m.id === 'bugFoot') {
+      // てんとう虫がハムスターの鼻にとまる（小さな形で。花にとまるときと同じ）→ 1.4 秒で飛んでいく
+      const b = vis(m.keyB), nx = L.hamX + 18, ny = L.footY - 26; // 鼻の上（帽子のつばと目から 1 ドット離す）
+      if (since < 0.12) return;
+      if (since < 0.4) { if (!b) return; const u = ease((since - 0.12) / 0.28); perchBug(g, Math.round(lerp(b.x, nx, u)), Math.round(lerp(b.y - 8, ny, u) - Math.sin(Math.PI * u) * 8), 0); }
+      else if (since < 1.4) perchBug(g, nx, ny, clamp((since - 0.4) / 0.2, 0, 1));
+      else { const u = (since - 1.4) / 0.4; perchBug(g, Math.round(nx + 30 * u), Math.round(ny - 140 * u), 0); }
+      return;
+    }
     if (m.id === 'puffHam') {
       const a = vis(m.keyA), nx = L.hamX + 19, ny = L.footY - 23;
       if (since < 0.45 && a) {
@@ -4312,10 +4612,20 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // 組み合わせで使う小さなごはん（種・りんご・くり）を (x, y) を真ん中に。見本（render.drawDemo）でハムスターが持って投げる
+  const SMALL = {
+    strawberry: ['..m..', '.gmg.', 'gilig', 'giiig', '.gig.', '..g..'], // へたと、黄色い種
+    corn: ['.mmm.', 'gklkg', 'glklg', 'gklkg', '.ggg.'],                 // 皮と粒
+    acorn: ['.ggg.', 'gfffg', 'gdddg', '.gdg.', '..g..'],                // 帽子と実
+  };
+  // 残る印があるか（組み合わせの keepB。雪だるまは鼻とボタンの両方が残る）
+  function keeps(o, k) { const st = o.st; return !!(st && ((st.keeps && st.keeps.includes(k)) || st.keep === k)); }
   function smallFood(g, kind, x, y) {
     x = Math.round(x); y = Math.round(y);
     if (kind === 'seed') grid(g, ['.g.', 'gfg', 'gcg', 'gfg', '.g.'], x - 1, y - 2);
     else if (kind === 'apple') { oell(g, x, y, 2, 2, PAL.i, PAL.g); px(g, 6, x - 1, y - 1); px(g, 'f', x, y - 3); }
+    else if (kind === 'strawberry') grid(g, SMALL.strawberry, x - 2, y - 3);
+    else if (kind === 'corn') grid(g, SMALL.corn, x - 2, y - 3);
+    else if (kind === 'acorn') grid(g, SMALL.acorn, x - 2, y - 2);
     else nut(g, x, y);
   }
 
@@ -5134,59 +5444,145 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   // part: 'all' | 'sky'（空と雲）| 'far'（遠景。空は塗らない）| 'ground'（地面の帯となぞる地面）
   // taper(x): 遠景の丘の高さの倍率（0〜1）。海辺の境で、丘をなだらかに海へ下ろすのに使う
   // 遠景の流れる量は整数に丸めてから使う（物ごとに丸めると、隣どうしが別のコマで動いて震えて見える）
+  // 軽くするため、時間で変わらない絵（空・丘・木・地面の模様）は、前もって画面の外の Canvas に描いておいて貼る:
+  //   空と雲は、雲の流れる量が変わったときだけ描き直す。丘や地面は、流れる速さごとに横長の帯に描いておき、
+  //   見える所が帯から出たら描き直す。時間で動くもの（ヨット・きらめき・がま・降る雪・もみの木・水面・波）は毎回描く
   function drawScene(g, land, d, t, x0, w, top, bottom, part = 'all', taper = null) {
-    const cfg = Game.config, L = cfg.layout, C = land.colors;
-    const tp = (x) => (taper ? taper(x) : 1);
+    const L = Game.config.layout;
     if (part === 'all' || part === 'sky') {
-      // 空（上から 3 段。段の境目は 2 ドットの網目でなめらかに）
-      const band = (c, y0, y1) => { g.fillStyle = col(c); g.fillRect(x0, y0, w, y1 - y0); };
-      band(C.sky[0], top, 30); band(C.sky[1], 30, 60); band(C.sky[2], 60, L.skyH);
-      for (const [y, c] of [[30, C.sky[0]], [60, C.sky[1]]]) {
-        g.fillStyle = col(c);
-        for (let x = x0 - (x0 & 1); x < x0 + w; x += 2) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 2, 1, 1); g.fillRect(x, y + 1, 1, 1); }
-      }
-      // 雲（ゆっくり流れる。下に影）
-      if (land.far !== 'snowhills') {
-        const warm = land.far === 'trees', lit = warm ? PAL.c : PAL[6], shade = warm ? PAL.d : PAL[5];
-        const off = Math.round(d * 0.08);
-        for (let i = -1; i < 4; i++) {
-          const cx = ((i * 70 - off) % 280 + 280) % 280 - 40, cy = 18 + (i & 1) * 16, big = i & 1 ? 0 : 1;
-          g.fillStyle = shade; ell(g, cx, cy + 1, 11 + big * 2, 3); ell(g, cx - 5, cy - 1, 5, 3); ell(g, cx + 4, cy - 2, 6 + big, 4);
-          g.fillStyle = lit; ell(g, cx, cy, 11 + big * 2, 2); ell(g, cx - 5, cy - 2, 5, 3); ell(g, cx + 4, cy - 3, 6 + big, 4);
-          g.fillStyle = PAL[6]; g.fillRect(cx + 1, cy - 6 - big, 4, 1);
-        }
+      const offc = land.far === 'snowhills' ? 0 : Math.round(d * 0.08);
+      memo(g, land.id + '|sky', offc + '|' + x0 + '|' + w + '|' + top, x0, top, w, L.skyH - top, (cg) => drawSky(cg, land, offc, x0, w, top));
+    }
+    if (part === 'all' || part === 'far') drawFar(g, land, d, t, x0, w, top, bottom, taper);
+    if (part === 'all' || part === 'ground') {
+      strip(g, land.id + '|ground', d, x0, w, L.skyH, bottom - L.skyH, (sg, off, sx0, sw) => groundStill(sg, land, off, sx0, sw, bottom));
+      groundLive(g, land, d, t, x0, w, bottom);
+    }
+  }
+  // 画面の外の Canvas（景色の写し）。土地ごと。いまの土地と次の土地のものだけ残す
+  const cache = new Map();
+  let cacheLands = new Set();
+  // key が変わったときだけ描き直して貼る（(x, y) から w×h）
+  function memo(g, id, key, x, y, w, h, paint) {
+    cacheLands.add(id.split('|')[0]);
+    let c = cache.get(id);
+    if (!c || c.key !== key) {
+      if (!c || c.cv.width !== w || c.cv.height !== h) c = { cv: Game.bake.mk(w, h) };
+      const cg = c.cv.getContext('2d');
+      cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, w, h); cg.translate(-x, -y);
+      paint(cg);
+      c.key = key; cache.set(id, c);
+    }
+    g.drawImage(c.cv, x, y);
+  }
+  // 流れる帯: 画面の x に off を足した x（流れる側の x）で決まる絵を、見える幅より広く描いておく。
+  //   paint(g, off, x0, w) は画面の x0〜x0+w を描く（帯には off を帯の左の端にして描く）。左から 4 ドットまではみ出す物も拾う
+  const SLACK = 160;
+  function strip(g, id, off, x0, w, y, h, paint) {
+    cacheLands.add(id.split('|')[0]);
+    let c = cache.get(id);
+    const X = x0 + off;
+    if (!c || X < c.S || X + w > c.S + c.W || c.h !== h || c.y !== y) {
+      const W = w + SLACK;
+      if (!c || c.cv.width !== W || c.cv.height !== h) c = { cv: Game.bake.mk(W, h) };
+      const cg = c.cv.getContext('2d');
+      cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, W, h); cg.translate(0, -y);
+      paint(cg, X, -4, W + 4);
+      c.S = X; c.W = W; c.h = h; c.y = y; cache.set(id, c);
+    }
+    g.drawImage(c.cv, X - c.S, 0, w, h, x0, y, w, h);
+  }
+  // 1 フレームに使わなかった土地の写しを捨てる（drawLands の終わり）
+  function sweep() {
+    for (const id of [...cache.keys()]) if (!cacheLands.has(id.split('|')[0])) cache.delete(id);
+    cacheLands = new Set();
+  }
+  // 空（上から 3 段。段の境目は 2 ドットの網目でなめらかに）と、ゆっくり流れる雲（下に影）。offc は雲の流れた量
+  function drawSky(g, land, offc, x0, w, top) {
+    const L = Game.config.layout, C = land.colors;
+    const band = (c, y0, y1) => { g.fillStyle = col(c); g.fillRect(x0, y0, w, y1 - y0); };
+    band(C.sky[0], top, 30); band(C.sky[1], 30, 60); band(C.sky[2], 60, L.skyH);
+    for (const [y, c] of [[30, C.sky[0]], [60, C.sky[1]]]) {
+      g.fillStyle = col(c);
+      for (let x = x0 - (x0 & 1); x < x0 + w; x += 2) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 2, 1, 1); g.fillRect(x, y + 1, 1, 1); }
+    }
+    if (land.far !== 'snowhills') {
+      const warm = land.far === 'trees', lit = warm ? PAL.c : PAL[6], shade = warm ? PAL.d : PAL[5];
+      for (let i = -1; i < 4; i++) {
+        const cx = ((i * 70 - offc) % 280 + 280) % 280 - 40, cy = 18 + (i & 1) * 16, big = i & 1 ? 0 : 1;
+        g.fillStyle = shade; ell(g, cx, cy + 1, 11 + big * 2, 3); ell(g, cx - 5, cy - 1, 5, 3); ell(g, cx + 4, cy - 2, 6 + big, 4);
+        g.fillStyle = lit; ell(g, cx, cy, 11 + big * 2, 2); ell(g, cx - 5, cy - 2, 5, 3); ell(g, cx + 4, cy - 3, 6 + big, 4);
+        g.fillStyle = PAL[6]; g.fillRect(cx + 1, cy - 6 - big, 4, 1);
       }
     }
-    if (part === 'all' || part === 'far') drawFar(g, land, d, t, x0, w, top, bottom, tp);
-    if (part === 'all' || part === 'ground') drawGroundBand(g, land, d, t, x0, w, top, bottom);
   }
   // 丘のてっぺんの明るい色（Endesga 32 の中で 1 つ明るい色）
   const RIM = { n: 'm', o: 'n', p: 'o', a: 'b', f: 'e', r: 's', q: 'r', 4: 5, 5: 6, 3: 4 };
-  function drawFar(g, land, d, t, x0, w, top, bottom, tp) {
-    const cfg = Game.config, L = cfg.layout, C = land.colors;
-    const hillH = (X, base, amp) => base + amp * Math.sin(X * 0.05) + 3 * Math.sin(X * 0.13);
-    const hills = (k, c, base, amp) => {
-      const off = Math.round(d * k), rim = RIM[c] != null ? PAL[RIM[c]] : col(c);
-      for (let x = x0; x < x0 + w; x++) {
-        const X = x + off, hh = Math.round(hillH(X, base, amp) * tp(x));
-        if (hh <= 0) continue;
-        g.fillStyle = col(c); g.fillRect(x, L.skyH - hh, 1, hh);
-        g.fillStyle = rim; g.fillRect(x, L.skyH - hh, 1, 1);
-      }
-      return off;
+  const hillH = (X, base, amp) => base + amp * Math.sin(X * 0.05) + 3 * Math.sin(X * 0.13);
+  const one = () => 1;
+  // 遠景の、時間で変わらない層（流れる量 off で決まる）。tp は画面の x での丘の高さの倍率
+  function hills(g, off, x0, w, tp, c, base, amp) {
+    const L = Game.config.layout, rim = RIM[c] != null ? PAL[RIM[c]] : col(c);
+    // 丘の体を全部塗ってから、てっぺんの明るい線（列ごとに色を替えると重い。列は重ならないので絵は同じ）
+    const hs = new Int16Array(w);
+    g.fillStyle = col(c);
+    for (let i = 0; i < w; i++) { const x = x0 + i, hh = (hs[i] = Math.round(hillH(x + off, base, amp) * tp(x))); if (hh > 0) g.fillRect(x, L.skyH - hh, 1, hh); }
+    g.fillStyle = rim;
+    for (let i = 0; i < w; i++) if (hs[i] > 0) g.fillRect(x0 + i, L.skyH - hs[i], 1, 1);
+  }
+  // 手前の丘と、その上の小さな木（はらっぱ）
+  function nearHills(g, land, off, x0, w, tp) {
+    const L = Game.config.layout;
+    hills(g, off, x0, w, tp, land.colors.hill, 9, 4);
+    if (land.far !== 'clouds') return;
+    for (let X = Math.floor((x0 + off) / 9) * 9 - 9; X - off < x0 + w + 9; X += 9) {
+      if (hash(X * 13) < 0.6) continue;
+      const tx = X - off + Math.floor(hash(X) * 4), ty = L.skyH - Math.round(hillH(X, 9, 4) * tp(tx)) + 1;
+      if (tp(tx) < 0.5) continue;
+      g.fillStyle = PAL.o; ell(g, tx, ty - 2, 3, 2); g.fillStyle = PAL.n; ell(g, tx - 1, ty - 3, 2, 1); g.fillStyle = PAL.m; g.fillRect(tx - 1, ty - 4, 1, 1);
+    }
+  }
+  // 遠くの島（やしの木）
+  function islands(g, off, x0, w, tp) {
+    const L = Game.config.layout;
+    for (let i = Math.floor((x0 + off) / 160) - 1; i * 160 - off < x0 + w + 40; i++) {
+      const ix = i * 160 - off + 30 + Math.floor(hash(i * 3) * 50), iy = L.skyH - 12;
+      if (tp(ix) < 0.5) continue;
+      g.fillStyle = PAL.d; ell(g, ix, iy, 12, 2); g.fillStyle = PAL.c; ell(g, ix - 1, iy - 1, 10, 1);
+      g.fillStyle = PAL.f; g.fillRect(ix + 2, iy - 9, 1, 8); g.fillRect(ix + 3, iy - 6, 1, 3);
+      g.fillStyle = PAL.n; g.fillRect(ix - 2, iy - 10, 4, 1); g.fillRect(ix + 3, iy - 10, 4, 1); g.fillRect(ix - 3, iy - 9, 2, 1); g.fillRect(ix + 6, iy - 9, 2, 1); g.fillRect(ix + 1, iy - 11, 3, 1);
+    }
+  }
+  // 色づいた木々（縁どり・影・光。地面より少しゆっくり流れる）
+  function forest(g, off, x0, w, tp) {
+    const L = Game.config.layout;
+    for (let i = Math.floor((x0 + off) / 13) - 1; i * 13 - off < x0 + w + 13; i++) {
+      const tx = i * 13 - off + Math.floor(hash(i) * 5), th = 9 + Math.floor(hash(i * 3) * 6);
+      if (tp(tx) < hash(i * 11)) continue;
+      const [c, sh, lt] = [['j', 'a', 'k'], ['k', 'j', 'l'], ['a', 'h', 'j'], ['d', 'y', 'c']][Math.floor(hash(i * 7) * 4)];
+      g.fillStyle = PAL.g; g.fillRect(tx - 1, L.skyH - th + 3, 4, th - 3);
+      g.fillStyle = PAL.f; g.fillRect(tx, L.skyH - th + 3, 2, th - 3);
+      g.fillStyle = PAL.g; ell(g, tx + 1, L.skyH - th, 6, 5);
+      g.fillStyle = PAL[sh]; ell(g, tx + 1, L.skyH - th, 5, 4);
+      g.fillStyle = PAL[c]; ell(g, tx, L.skyH - th - 1, 4, 3);
+      g.fillStyle = PAL[lt]; g.fillRect(tx - 2, L.skyH - th - 3, 2, 1);
+    }
+  }
+  // 遠景。海辺の境（taper あり）は、帯にせずそのまま描く
+  function drawFar(g, land, d, t, x0, w, top, bottom, taper) {
+    const L = Game.config.layout, C = land.colors, FT = L.skyH - 48;
+    const tp = taper || one;
+    // 時間で変わらない層: 帯に描いて貼るか、そのまま描く
+    const layer = (name, k, paint) => {
+      const off = Math.round(d * k);
+      if (taper) paint(g, off, x0, w, tp);
+      else strip(g, land.id + '|' + name, off, x0, w, FT, L.skyH - FT, (sg, so, sx0, sw) => paint(sg, so, sx0, sw, one));
     };
     if (land.far === 'sea') {
       // 海と、遠くの島（やしの木）と、ゆっくり進むヨット
-      hills(0.15, C.hill2, 4, 3);
+      layer('h2', 0.15, (cg, off, cx0, cw, ctp) => hills(cg, off, cx0, cw, ctp, C.hill2, 4, 3));
       g.fillStyle = col(C.hill); g.fillRect(x0, L.skyH - 12, w, 12);
-      const off = Math.round(d * 0.12);
-      for (let i = Math.floor((x0 + off) / 160) - 1; i * 160 - off < x0 + w + 40; i++) {
-        const ix = i * 160 - off + 30 + Math.floor(hash(i * 3) * 50), iy = L.skyH - 12;
-        if (tp(ix) < 0.5) continue;
-        g.fillStyle = PAL.d; ell(g, ix, iy, 12, 2); g.fillStyle = PAL.c; ell(g, ix - 1, iy - 1, 10, 1);
-        g.fillStyle = PAL.f; g.fillRect(ix + 2, iy - 9, 1, 8); g.fillRect(ix + 3, iy - 6, 1, 3);
-        g.fillStyle = PAL.n; g.fillRect(ix - 2, iy - 10, 4, 1); g.fillRect(ix + 3, iy - 10, 4, 1); g.fillRect(ix - 3, iy - 9, 2, 1); g.fillRect(ix + 6, iy - 9, 2, 1); g.fillRect(ix + 1, iy - 11, 3, 1);
-      }
+      layer('isl', 0.12, islands);
       const bx = Math.round(((t * 3 - d * 0.2) % 220 + 220) % 220) + x0 - 40, by = L.skyH - 7;
       g.fillStyle = PAL[6]; for (let k = 0; k < 6; k++) g.fillRect(bx + 2, by - 1 - k, Math.min(k + 1, 4), 1);
       g.fillStyle = PAL.l; for (let k = 0; k < 4; k++) g.fillRect(bx - 1 - Math.min(k, 2), by - 1 - k, Math.min(k, 2) + 1, 1);
@@ -5195,8 +5591,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       for (let x = x0; x < x0 + w; x++) { const X = Math.floor(x + d * 0.3); if (hash(X * 3) < 0.12) { const yy = L.skyH - 10 + Math.floor(hash(X) * 9); if ((Math.floor(t * 1.5) + X) % 3) g.fillRect(x, yy, 2, 1); } }
       g.fillStyle = PAL[6]; g.fillRect(x0, L.skyH - 1, w, 1);
     } else if (land.far === 'snowhills') {
-      hills(0.2, C.hill2, 16, 6);
-      // 遠くの もみの木（雪をかぶる）
+      layer('h2', 0.2, (cg, off, cx0, cw, ctp) => hills(cg, off, cx0, cw, ctp, C.hill2, 16, 6));
+      // 遠くの もみの木（雪をかぶる）。根元の高さは手前の丘の流れる量でも変わるので、毎回描く
       const off2 = Math.round(d * 0.3);
       for (let i = Math.floor((x0 + off2) / 11) - 1; i * 11 - off2 < x0 + w + 11; i++) {
         if (hash(i * 7) < 0.45) continue;
@@ -5205,36 +5601,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         for (let k = 0; k < th; k++) { const hw = Math.floor((k + 1) / 2); g.fillStyle = PAL.o; g.fillRect(tx - hw, base - th + k, hw * 2 + 1, 1); if (k % 3 === 0) { g.fillStyle = PAL[6]; g.fillRect(tx - hw, base - th + k, hw * 2 + 1, 1); } }
         g.fillStyle = PAL.f; g.fillRect(tx, base, 1, 2);
       }
-      hills(0.45, C.hill, 9, 4);
+      layer('h1', 0.45, (cg, off, cx0, cw, ctp) => hills(cg, off, cx0, cw, ctp, C.hill, 9, 4));
     } else {
-      hills(0.2, C.hill2, 16, 6);
-      const off = hills(0.45, C.hill, 9, 4);
-      // 手前の丘に、小さな木（はらっぱ）
-      if (land.far === 'clouds') {
-        for (let X = Math.floor((x0 + off) / 9) * 9 - 9; X - off < x0 + w + 9; X += 9) {
-          if (hash(X * 13) < 0.6) continue;
-          const tx = X - off + Math.floor(hash(X) * 4), ty = L.skyH - Math.round(hillH(X, 9, 4) * tp(tx)) + 1;
-          if (tp(tx) < 0.5) continue;
-          g.fillStyle = PAL.o; ell(g, tx, ty - 2, 3, 2); g.fillStyle = PAL.n; ell(g, tx - 1, ty - 3, 2, 1); g.fillStyle = PAL.m; g.fillRect(tx - 1, ty - 4, 1, 1);
-        }
-      }
+      layer('h2', 0.2, (cg, off, cx0, cw, ctp) => hills(cg, off, cx0, cw, ctp, C.hill2, 16, 6));
+      layer('h1', 0.45, (cg, off, cx0, cw, ctp) => nearHills(cg, land, off, cx0, cw, ctp));
     }
-    if (land.far === 'trees') {
-      // 色づいた木々（縁どり・影・光。地面より少しゆっくり流れる）
-      const off = Math.round(d * 0.6);
-      for (let i = Math.floor((x0 + off) / 13) - 1; i * 13 - off < x0 + w + 13; i++) {
-        const tx = i * 13 - off + Math.floor(hash(i) * 5), th = 9 + Math.floor(hash(i * 3) * 6);
-        if (tp(tx) < hash(i * 11)) continue;
-        const [c, sh, lt] = [['j', 'a', 'k'], ['k', 'j', 'l'], ['a', 'h', 'j'], ['d', 'y', 'c']][Math.floor(hash(i * 7) * 4)];
-        g.fillStyle = PAL.g; g.fillRect(tx - 1, L.skyH - th + 3, 4, th - 3);
-        g.fillStyle = PAL.f; g.fillRect(tx, L.skyH - th + 3, 2, th - 3);
-        g.fillStyle = PAL.g; ell(g, tx + 1, L.skyH - th, 6, 5);
-        g.fillStyle = PAL[sh]; ell(g, tx + 1, L.skyH - th, 5, 4);
-        g.fillStyle = PAL[c]; ell(g, tx, L.skyH - th - 1, 4, 3);
-        g.fillStyle = PAL[lt]; g.fillRect(tx - 2, L.skyH - th - 3, 2, 1);
-      }
-    } else if (land.far === 'reeds') {
-      // がま（水辺の草）: 細い葉と、茶色の穂
+    if (land.far === 'trees') layer('trees', 0.6, forest);
+    else if (land.far === 'reeds') {
+      // がま（水辺の草）: 細い葉と、茶色の穂（風でゆれるので毎回）
       const off = Math.round(d * 0.6);
       for (let x = x0; x < x0 + w; x++) {
         const X = x + off;
@@ -5254,15 +5628,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
     }
   }
-  function drawGroundBand(g, land, d, t, x0, w, top, bottom) {
-    const cfg = Game.config, L = cfg.layout, C = land.colors;
+  // 地面の帯となぞる地面のうち、時間で変わらないもの（off は地面の流れた量 = d）
+  function groundStill(g, land, off, x0, w, bottom) {
+    const L = Game.config.layout, C = land.colors;
     // 地面の帯
     g.fillStyle = col(C.ground); g.fillRect(x0, L.skyH, w, L.groundY - L.skyH);
     // 遠くとの境に 1 ドットの影
     g.globalAlpha = 0.25; g.fillStyle = PAL[0]; g.fillRect(x0, L.skyH, w, 1); g.globalAlpha = 1;
     // 地面の模様（土地ごと。地面と一緒に流れる）: 草の株・小さな花 / 小石と貝のかけら / 落ち葉のかけら / 雪のくぼみ
     for (let x = x0; x < x0 + w; x++) {
-      const X = Math.floor(x + d), h0 = hash(X);
+      const X = Math.floor(x + off), h0 = hash(X);
       if (h0 >= 0.09) continue;
       const yy = L.skyH + 6 + Math.floor(hash(X * 7) * (L.groundY - L.skyH - 10)), kind = hash(X * 3);
       switch (land.scratch) {
@@ -5288,7 +5663,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     switch (land.scratch) {
       case 'grass': case 'leaves':
         for (let x = x0; x < x0 + w; x++) {
-          const X = Math.floor(x + d);
+          const X = Math.floor(x + off);
           for (let row = 0; row < 5; row++) {
             const hv = hash(X * 31 + row * 977);
             if (hv > 0.45) continue;
@@ -5298,37 +5673,41 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
           }
         }
         break;
-      case 'water':
-        // さざ波のきらめき（ゆっくり動く）と、ときどき葉っぱ
+      case 'sand':
         for (let x = x0; x < x0 + w; x++) {
-          const X = Math.floor(x + d);
-          for (let row = 0; row < 8; row++) {
-            const hv = hash(X * 17 + row * 131);
-            if (hv < 0.05) { g.fillStyle = col(C.blade); g.fillRect(x + Math.round(Math.sin(t * 1.2 + row + X * 0.1) * 1.5), L.groundY + 5 + row * 9, 3, 1); }
-            else if (hv > 0.996 && row % 3 === 1) { g.fillStyle = PAL.n; ell(g, x, L.groundY + 6 + row * 9, 4, 2); g.fillStyle = PAL.m; ell(g, x, L.groundY + 5 + row * 9, 3, 1); }
-          }
-        }
-        break;
-      case 'sand': {
-        for (let x = x0; x < x0 + w; x++) {
-          const X = Math.floor(x + d);
+          const X = Math.floor(x + off);
           for (let row = 0; row < 8; row++) { const hv = hash(X * 13 + row * 71); if (hv < 0.06) { g.fillStyle = hv < 0.03 ? col(C.soilDark) : PAL.c; g.fillRect(x, L.groundY + 4 + row * 9 + Math.floor(hash(X + row) * 6), 1, 1); } }
         }
-        // 波（下から上がってきて、引いていく）
-        const wy = waveY(t);
-        if (wy < bottom) {
-          g.fillStyle = PAL.r; g.fillRect(x0, wy, w, bottom - wy);
-          g.fillStyle = PAL.s; for (let x = x0; x < x0 + w; x++) if (hash(x + Math.floor(t * 4)) < 0.2) g.fillRect(x, wy + 3 + Math.floor(hash(x * 3) * 6), 2, 1);
-          g.fillStyle = PAL[6]; for (let x = x0; x < x0 + w; x++) g.fillRect(x, wy - (hash(x + d) < 0.3 ? 1 : 0), 1, 2);
-        }
         break;
-      }
       case 'snow':
         for (let x = x0; x < x0 + w; x++) {
-          const X = Math.floor(x + d);
+          const X = Math.floor(x + off);
           for (let row = 0; row < 8; row++) { const hv = hash(X * 23 + row * 59); if (hv < 0.025) { g.fillStyle = col(C.soilDark); g.fillRect(x, L.groundY + 5 + row * 9, 3, 1); } else if (hv > 0.995) { g.fillStyle = PAL.s; g.fillRect(x, L.groundY + 4 + row * 9, 1, 1); } }
         }
         break;
+    }
+  }
+  // なぞる地面のうち、時間で動くもの（水面のきらめきと葉っぱ・はまの波）
+  function groundLive(g, land, d, t, x0, w, bottom) {
+    const L = Game.config.layout, C = land.colors;
+    if (land.scratch === 'water') {
+      // さざ波のきらめき（ゆっくり動く）と、ときどき葉っぱ
+      for (let x = x0; x < x0 + w; x++) {
+        const X = Math.floor(x + d);
+        for (let row = 0; row < 8; row++) {
+          const hv = hash(X * 17 + row * 131);
+          if (hv < 0.05) { g.fillStyle = col(C.blade); g.fillRect(x + Math.round(Math.sin(t * 1.2 + row + X * 0.1) * 1.5), L.groundY + 5 + row * 9, 3, 1); }
+          else if (hv > 0.996 && row % 3 === 1) { g.fillStyle = PAL.n; ell(g, x, L.groundY + 6 + row * 9, 4, 2); g.fillStyle = PAL.m; ell(g, x, L.groundY + 5 + row * 9, 3, 1); }
+        }
+      }
+    } else if (land.scratch === 'sand') {
+      // 波（下から上がってきて、引いていく）
+      const wy = waveY(t);
+      if (wy < bottom) {
+        g.fillStyle = PAL.r; g.fillRect(x0, wy, w, bottom - wy);
+        g.fillStyle = PAL.s; for (let x = x0; x < x0 + w; x++) if (hash(x + Math.floor(t * 4)) < 0.2) g.fillRect(x, wy + 3 + Math.floor(hash(x * 3) * 6), 2, 1);
+        g.fillStyle = PAL[6]; for (let x = x0; x < x0 + w; x++) g.fillRect(x, wy - (hash(x + d) < 0.3 ? 1 : 0), 1, 2);
+      }
     }
   }
   // はまの波の先の y（窓の座標）。every 秒ごとに下から上がって、引いていく
@@ -5504,7 +5883,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       const LA = LANDS[m0.a], LB = LANDS[m0.b];
       let any = false;
       for (let i = 0; i < w; i++) { const m = Wd.mixAt(d + x0 + i, cfg); lv[i] = m.a === m0.a ? m.u : 1; if (lv[i] > 0.004) any = true; }
-      if (!any) { drawScene(g, LA, d, t, x0, w, top, bottom); return; }
+      if (!any) { drawScene(g, LA, d, t, x0, w, top, bottom); sweep(); return; }
       const sea = (l) => l.far === 'sea', wet = (l) => l.scratch === 'water';
       const farEdge = sea(LA) !== sea(LB), soilEdge = wet(LA) !== wet(LB);
       // 砂浜とほかの土地の間も、透かすと泥のように見えて不自然なので、岸の線で地面の帯から下を切り替える
@@ -5514,19 +5893,30 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       // B の part を、透かし（列ごとの濃さ）で重ねる。step なら、from（初めはなぞる地面の上の端）から下は岸から右を B にする
       const overlay = (part, step, from = L.groundY) => {
         const og = R.off.getContext('2d'), mg = R.mask.getContext('2d');
-        og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'source-over'; og.clearRect(0, 0, R.off.width, R.off.height);
+        // 重ねる範囲（画面の外の Canvas の画素）: 透かしのある列から右と、その part の行だけ（画面いっぱいを重ねると重い）
+        let ia = 0; while (ia < w && lv[ia] <= 0.004) ia++;
+        let xa = x0 + ia;
+        if (step) for (let y = from; y < bottom; y++) xa = Math.min(xa, shore(y));
+        const ya = part === 'ground' ? L.skyH : top, yb = part === 'sky' ? L.skyH : bottom;
+        const rx = Math.max(0, xa + R.fx), ry = Math.max(0, ya + R.fy), rw = Math.min(R.off.width, x0 + w + R.fx) - rx, rh = Math.min(R.off.height, yb + R.fy) - ry;
+        if (rw <= 0 || rh <= 0) return;
+        og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'source-over'; og.clearRect(rx, ry, rw, rh);
         og.translate(R.fx, R.fy);
         drawScene(og, LB, d, t, x0, w, top, bottom, part);
-        mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, R.mask.width, R.mask.height); mg.translate(R.fx, R.fy);
-        const yEnd = step ? from : bottom;
-        for (let i = 0; i < w; i++) {
-          if (lv[i] <= 0.004) continue;
-          mg.fillStyle = 'rgba(0,0,0,' + lv[i].toFixed(3) + ')'; mg.fillRect(x0 + i, top, 1, yEnd - top);
-        }
+        // 透かしの濃さ（列ごと）は 1 行の画素の並びにして、縦に伸ばして貼る（列ごとに塗ると、色の文字列を毎回作って重い）
+        const MW = R.mask.width, yEnd = step ? from : bottom;
+        if (!R.maskRow || R.maskRow.width !== MW) { R.maskRow = Game.bake.mk(MW, 1); R.maskImg = R.maskRow.getContext('2d').createImageData(MW, 1); }
+        const A = R.maskImg.data;
+        A.fill(0);
+        for (let i = 0; i < w; i++) { const px = x0 + i + R.fx; if (lv[i] > 0.004 && px >= 0 && px < MW) A[px * 4 + 3] = Math.round(Math.min(1, lv[i]) * 255); }
+        R.maskRow.getContext('2d').putImageData(R.maskImg, 0, 0);
+        mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, MW, R.mask.height); mg.imageSmoothingEnabled = false;
+        if (yEnd > top) mg.drawImage(R.maskRow, 0, 0, MW, 1, 0, top + R.fy, MW, yEnd - top);
+        mg.translate(R.fx, R.fy);
         if (step) { mg.fillStyle = '#000'; for (let y = from; y < bottom; y++) { const sx = Math.max(x0, shore(y)); if (sx < x0 + w) mg.fillRect(sx, y, x0 + w - sx, 1); } }
-        og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'destination-in'; og.drawImage(R.mask, 0, 0);
+        og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'destination-in'; og.drawImage(R.mask, rx, ry, rw, rh, rx, ry, rw, rh);
         og.globalCompositeOperation = 'source-over';
-        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(R.off, 0, 0); g.restore();
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(R.off, rx, ry, rw, rh, rx, ry, rw, rh); g.restore();
       };
       if (!farEdge) { drawScene(g, LA, d, t, x0, w, top, bottom); overlay('all', soilEdge || sandEdge, sandEdge ? L.skyH : L.groundY); }
       else {
@@ -5563,6 +5953,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
           if (fx >= x0 && fx < x0 + w) g.fillRect(fx, y, 1, 1);
         }
       }
+      sweep();
     },
 
     draw(app) {
@@ -5992,6 +6383,27 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     flakeSnowman:  [[0.35, 'achoo', null, 'hakushon', '#ffffff', 'M', 'b']],
     tophatSnowman: [[0.3, 'hat', { gain: 0.4 }, 'kyoro', '#ffffff', 'S', 'b']],
     scarfSnowman:  [[0.3, 'bloom', { gain: 0.4, up: 7 }, 'po', '#f6757a', 'S', 'b']],
+    // 2 回め
+    hopperFlower:  [[0, 'hop'], [0.55, 'boing', { gain: 0.6 }], [0.7, 'hop', null, 'biyon', '#63c74d', 'M', 'b']],
+    bugFoot:       [[0, 'buzz', { gain: 0.6 }], [0.4, 'poke', { gain: 0.6 }, 'pita', '#e43b44', 'S', 'h'], [1.4, 'buzz', { gain: 0.5 }]],
+    leiFlower:     [[0.1, 'bloom', { up: 12 }, 'paa', '#f6757a', 'S', 'b']],
+    puffFoot:      [[0, 'fwoosh', { gain: 0.6 }, 'fuwa', '#ffffff', 'S', 'b']],
+    berryFrog:     [[0.15, 'swish', { gain: 0.5 }], [0.35, 'grab', null, 'pero', '#f6757a', 'M', 'b'], [0.6, 'munch', { gain: 0.6 }]],
+    frogFrog:      [[0.5, 'croak'], [0.72, 'croak', { gain: 0.8 }], [0.95, 'croak', null, 'kerokero', '#63c74d', 'M', 'b']],
+    leafhatFrog:   [[0.55, 'pop', { gain: 0.5 }, 'pon', '#63c74d', 'S', 'b']],
+    bubbleFoot:    [[0.15, 'pop', null, 'pachin', '#2ce8f5', 'S', 'b']],
+    cornCrab:      [[0.1, 'grab'], [0.35, 'crunch', null, 'kori', '#feae34', 'S', 'b'], [0.7, 'crunch'], [1.05, 'crunch']],
+    shellsCrab:    [[0.1, 'scuttle', { gain: 0.6 }, 'furi', '#e43b44', 'S', 'b']],
+    shellFoot:     [[0.15, 'clam'], [0.25, 'splash', { gain: 0.4 }, 'pyu', '#2ce8f5', 'S', 'b']],
+    foamFoam:      [[0.35, 'plip'], [0.85, 'pop', { gain: 0.6 }, 'puchi', '#ffffff', 'S', 'b'], [1.0, 'plip', { gain: 0.6 }]],
+    acornShroom:   [[0.15, 'boing', null, 'poyon', '#e43b44', 'S', 'b'], [0.5, 'pop', { gain: 0.5 }]],
+    acornhatShroom: [[0.1, 'bloom', { gain: 0.4, up: 7 }, 'pekori', '#e43b44', 'S', 'b']],
+    leafFoot:      [[0, 'rustle', null, 'hira', '#feae34', 'S', 'b']],
+    leafLeaf:      [[0.35, 'fwoosh', null, 'kurukuru', '#feae34', 'S', 'b']],
+    seedSnowman:   [[0.3, 'pop', null, 'pita', '#ffffff', 'S', 'b']],
+    flakeFlake:    [[0.35, 'twinkle', { up: 12 }], [0.5, 'twinkle', { up: 19, gain: 0.7 }, 'kirari', '#fee761', 'S', 'b']],
+    snowmanFoot:   [[0.25, 'bloom', { gain: 0.4, up: 7 }, 'yaa', '#ffffff', 'S', 'b']],
+    knitSnowman:   [[0.45, 'shake', { gain: 0.5 }, 'buru', '#2ce8f5', 'S', 'b']],
   };
   function meetFx(e) {
     if (e.finger) app.haptics.play('hit');
