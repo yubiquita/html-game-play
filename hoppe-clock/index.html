@@ -6,23 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#181425">
 <title>HOPPE CLOCK</title>
-<!-- ogp -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="html-game">
-<meta property="og:locale" content="ja_JP">
-<meta name="description" content="時計 × デッキ構築。札を出すと長針が進み、針の先に乗った探検家が宝を拾う。12 に止まると持ち帰り、止まらずに通ると宝が育つ。短針が進むと罠が起き、やがて扉が閉まる。店で札を買って山札を組む。5 歳から大人まで同じルールで、自分が札を出したときだけ時間が進む。">
-<meta property="og:title" content="HOPPE CLOCK">
-<meta property="og:description" content="時計 × デッキ構築。札を出すと長針が進み、針の先に乗った探検家が宝を拾う。12 に止まると持ち帰り、止まらずに通ると宝が育つ。短針が進むと罠が起き、やがて扉が閉まる。店で札を買って山札を組む。5 歳から大人まで同じルールで、自分が札を出したときだけ時間が進む。">
-<meta property="og:url" content="https://yubiquita.github.io/html-game-play/hoppe-clock/">
-<meta property="og:image" content="https://yubiquita.github.io/html-game-play/hoppe-clock/card.png?v=1707c380">
-<meta property="og:image:width" content="780">
-<meta property="og:image:height" content="780">
-<meta property="og:image:alt" content="HOPPE CLOCK">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="HOPPE CLOCK">
-<meta name="twitter:description" content="時計 × デッキ構築。札を出すと長針が進み、針の先に乗った探検家が宝を拾う。12 に止まると持ち帰り、止まらずに通ると宝が育つ。短針が進むと罠が起き、やがて扉が閉まる。店で札を買って山札を組む。5 歳から大人まで同じルールで、自分が札を出したときだけ時間が進む。">
-<meta name="twitter:image" content="https://yubiquita.github.io/html-game-play/hoppe-clock/card.png?v=1707c380">
-<!-- /ogp -->
 <style>
 html, body { margin: 0; height: 100%; background: #181425; overflow: hidden; }
 body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
@@ -63,7 +46,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 演出の間（秒）。出来事を 1 つずつ映す
     // おはなし: 1 字の秒、めくったときの暗い間、章の変わり目の絵（「2かいへ」）を出す秒と、タップで閉じられるまでの秒
     story: { char: 0.055, cut: 0.12, climb: 2.8, climbMin: 0.6, endMin: 1.2 },   // endMin: 結末の絵をタップで閉じられるまでの秒
-    play: { tip: 1.6, tipShow: 4, step: 0.08, pick: 0.1, trap: 0.32, leap: 0.15, pass: 0.3, bank: 0.55, door: 0.9, seed: 0.25, flush: 0.25, draw: 0.12, roomEnd: 0.9, room: 0.5, msg: 1.6 },
+    play: { introMin: 0.5, tip: 1.6, tipShow: 4, step: 0.08, pick: 0.1, trap: 0.32, leap: 0.15, pass: 0.3, growCount: 0.4, growPlus: 0.7, bank: 0.55, door: 0.9, seed: 0.25, flush: 0.25, draw: 0.12, roomEnd: 0.9, room: 0.5, msg: 1.6 },
 
     // 1 つの部屋
     room: {
@@ -362,7 +345,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 // 探検家は長針の先に乗る。札 1 枚で長針が 1 ます（5 分）ずつ進み、短針も連動する（時刻 t は通しの整数。長針の位置は t % 12、0 が入口の 12）。
 // どの札も長針を進める（進むます数が札のコスト）。効果はその札の動きの中だけで効く。
 // 状態 r = { t, door（扉が閉まる時刻）, trap: [from, to)（罠が起きている時刻）, sq: [12]（'gem' | 'trap' | null。0 は入口で何も置かない）,
-//           cheek（ほっぺの宝の価値の列）, cap, banked（この部屋で持ち帰った合計）, quota, done, end }
+//           cheek（ほっぺの宝の価値の列）, cap, banked（この部屋で持ち帰った合計）, quota, done, end,
+//           lostDoor（扉で失った価値）, lostTrap（罠で落とした価値の和）, grew（ほっぺに宝がある状態で 12 を通った回数） }
+//           3 つの数は終わりの画面の「負けのわけ」用。前の保存の部屋には無いので、足すときは || 0 で読む
 (function () {
   const Game = (window.Game = window.Game || {});
   const D = () => Game.deck;
@@ -373,6 +358,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return {
       t: o.t, door: o.door, trap: [o.door - o.trap, o.door], sq: o.sq.slice(),
       cheek: [], cap: o.cap, banked: 0, quota: o.quota, done: false, end: null,
+      lostDoor: 0, lostTrap: 0, grew: 0,
     };
   }
   const awake = (r, t) => t >= r.trap[0] && t < r.trap[1];
@@ -410,7 +396,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       if (p === 0) {
         if (last) { bank(r, ev); if (r.t >= r.door) close(r, ev); }        // ちょうど扉の時刻なら、持ち帰ってから閉まる
         else if (r.t >= r.door) close(r, ev);                                // 途中で扉: ほっぺの中身はなくなる
-        else { r.cheek = r.cheek.map((v) => v + cfg.room.grow); ev.push({ type: 'pass', cheek: r.cheek.slice() }); }
+        else {
+          if (r.cheek.length) r.grew = (r.grew || 0) + 1;
+          r.cheek = r.cheek.map((v) => v + cfg.room.grow); ev.push({ type: 'pass', cheek: r.cheek.slice() });
+        }
         continue;
       }
       const s = r.sq[p];
@@ -422,7 +411,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
           for (let m = last ? cfg.room.trapStop : 1; m > 0 && r.cheek.length; m--) {
             let k = 0;
             r.cheek.forEach((v, j) => { if (v > r.cheek[k]) k = j; });
-            ev.push({ type: 'trap', pos: p, v: r.cheek.splice(k, 1)[0] });
+            const v = r.cheek.splice(k, 1)[0];
+            r.lostTrap = (r.lostTrap || 0) + v;
+            ev.push({ type: 'trap', pos: p, v });
           }
         }
       } else if (s === 'gem') {
@@ -433,7 +424,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return ev;
   }
   function bank(r, ev) { const got = sum(r.cheek); r.banked += got; r.cheek = []; ev.push({ type: 'bank', got, banked: r.banked }); }
-  function close(r, ev) { const lost = sum(r.cheek); r.cheek = []; r.done = true; r.end = 'door'; ev.push({ type: 'door', lost }); }
+  function close(r, ev) { const lost = sum(r.cheek); r.lostDoor = (r.lostDoor || 0) + lost; r.cheek = []; r.done = true; r.end = 'door'; ev.push({ type: 'door', lost }); }
   // 出来事の列の中で、長針が 12 に着いた（通った・止まった）か。着くと手札を入れかえる（run.js）
   const reached12 = (ev) => ev.some((e) => e.type === 'step' && e.pos === 0);
 
@@ -443,7 +434,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return { ev: play(after, id, cfg), after };
   }
 
-  Game.room = { pos, make, awake, seedAt, lenOf, canPlay, play, preview, reached12, value: (r) => sum(r.cheek) };
+  // 育てる合図: 盤の宝を全部拾って持ち帰っても、ほしい たからに届かない（12 を通って育てる要がある）。盤の宝は 1 つ 1 と数える
+  const needGrow = (r) => !r.done && r.quota - r.banked > sum(r.cheek) + r.sq.filter((s) => s === 'gem').length;
+  // 出来事の列で 12 を通って育った分: { from（通る前のほっぺの価値の合計）, to（通った後）}。通らない・ほっぺが空なら null
+  // 札は長くて 7 ますなので、1 枚で通るのは多くて 1 度
+  function grown(ev, cfg = Game.config) {
+    const e = ev.find((x) => x.type === 'pass');
+    if (!e || !e.cheek.length) return null;
+    const to = sum(e.cheek);
+    return { from: to - e.cheek.length * cfg.room.grow, to };
+  }
+
+  Game.room = { pos, make, awake, seedAt, lenOf, canPlay, play, preview, reached12, needGrow, grown, value: (r) => sum(r.cheek) };
 })();
 </script>
 <script>
@@ -557,7 +559,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     run.door = run.t + carry;
     run.score += r.banked;
     run.money += Math.max(0, r.banked - r.quota);
-    run.hist.push({ ch: run.ch, no: run.no, banked: r.banked, quota: r.quota, met, end: r.end, left: carry });
+    run.hist.push({ ch: run.ch, no: run.no, banked: r.banked, quota: r.quota, met, end: r.end, left: carry, lostDoor: r.lostDoor || 0, lostTrap: r.lostTrap || 0, grew: r.grew || 0 });
     ev.push({ type: 'roomEnd', banked: r.banked, quota: r.quota, met, end: r.end, carry });
     // ほしい たからが そろわなければ、そこでおしまい
     if (!met) { run.phase = 'over'; ev.push({ type: 'over', score: run.score, banked: r.banked, quota: r.quota }); return ev; }
@@ -625,7 +627,15 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     return 'bronze';
   }
 
-  Game.run = { plan, start, canPlay, play, leave, stay, pick, price, canBuy, buy, shopDone, rank };
+  // 届かなかった部屋のわけ: 'door'（扉で失った）/ 'trap'（罠で落とした）/ 'grow'（失わなくても足りなかった。育てる要があった）
+  // 失った分で足りない分を埋められたなら、多く失ったほう（同じなら扉）
+  function cause(h) {
+    const short = h.quota - h.banked, door = h.lostDoor || 0, trap = h.lostTrap || 0;
+    if (door + trap >= short) return door >= trap ? 'door' : 'trap';
+    return 'grow';
+  }
+
+  Game.run = { cause, plan, start, canPlay, play, leave, stay, pick, price, canBuy, buy, shopDone, rank };
 })();
 </script>
 <script>
@@ -977,6 +987,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   sdef('7', '### ..# ..# .#. .#.');
   sdef('8', '### #.# ### #.# ###');
   sdef('9', '### #.# ### ..# ###');
+  sdef('+', '... .#. ### .#. ...');
 
   Game.font = { glyphs: G, small: SMALL, DAKU, HANDAKU, w: 5, h: 7, adv: 6 };
 })();
@@ -1003,7 +1014,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         shine: { name: 'みがく', desc: 'ほっぺの たから {x}つが そだつ' },
       },
       hud: {
-        cheek: 'ほっぺ',
+        cheek: 'ほっぺ {n}',
         room: '{c}-{r}',
         money: 'おかね {n}',
         left: 'とびらが しまるまで {d}',
@@ -1012,11 +1023,12 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         sleep: 'わなが おきるまで {d}',
         need: 'ほしい たからまで あと {n}',
         ready: '12で とまれば そろう',
+        grow: 'あと {n}  そだてよう',   // 盤の宝を全部持ち帰っても届かないとき（12 を通って育てる）
         met: 'ほしい たからが そろった',
       },
       // つまんだ札の見通し
       pv: {
-        pick: '+{n}こ', full: 'あふれる {n}', drop: 'おとす {n}', leap: 'とびこえ', grow: 'そだつ', bank: 'もちかえり {n}', bankMet: 'もちかえり {n} そろう!', over: 'つめこむ {n}', door: 'しまる!', flush: 'てふだ いれかえ', seed: 'たね', shine: 'みがく',
+        pick: '+{n}こ', full: 'あふれる {n}', drop: 'おとす {n}', leap: 'とびこえ', grow: 'そだつ {a}→{b}', bank: 'もちかえり {n}', bankMet: 'もちかえり {n} そろう!', over: 'つめこむ {n}', door: 'しまる!', flush: 'てふだ いれかえ', seed: 'たね', shine: 'みがく',
       },
       pop: { over: 'むぎゅ', pick: 'ぱく', grow: 'そだつ', bank: 'もちかえり', drop: 'ぽろっ', leap: 'ぴょん', door: 'しまる', flush: 'いれかえ', seed: 'ぽん', shine: 'きらり', full: 'いっぱい' },
       room: { head: '{c}-{r}  ほしい たから {q}', met: 'ほしい たからが そろった' },
@@ -1025,7 +1037,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       // 結果画面でコピーする「きろく」（感想を送るとき用）
       log: {
         head: 'HOPPE CLOCK レベル{l}{e}  {res}  とくてん {s}  (seed {seed})', easy: ' やさしく',
-        rooms: 'へや', start: 'はじめの やまふだ', end: 'さいごの やまふだ {n}まい',
+        rooms: 'へや', room: '{c}-{r} {b}/{q} そだち{g} わな{t} とびら{d}', start: 'はじめの やまふだ', end: 'さいごの やまふだ {n}まい',
         pick: '{c}-{r} えらぶ: {id}  （ほか {o}）', skip: '{c}-{r} えらばない  （{o}）', shop: '{c}かいの おみせ', cap: 'ほっぺ +1', remove: 'ぬく', buy: 'かう',
       },
       pick: { head: 'ごほうび 1まい えらぶ', skip: 'えらばない' },
@@ -1036,9 +1048,17 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         pages: [
           { id: 'bank', head: 'たからを もちかえろう', lines: ['とおった たからは ほっぺへ', '12で とまると もちかえり'] },
           { id: 'flush', head: '12で てふだが かわる', lines: ['12に つくと', 'てふだが ぜんぶ いれかわる'] },
-          { id: 'grow', head: '12を とおると そだつ', lines: ['12で とまらずに とおると', 'ほっぺの たからが そだつ'] },
+          { id: 'grow', head: '12を とおると そだつ', lines: ['12を とおると 1じかん たつ', 'ほっぺの たからが そだつ'] },
           { id: 'trap', head: 'わなに きをつけて', lines: ['おきた わなで たからを おとす', 'とびこえなら だいじょうぶ'] },
+          // レベル1 から: はじめて画面に出たときの説明の札（見たら二度と出さない。hoppe-clock.seen の tips の card_<id>）
+          { id: 'seed', head: 'たね', lines: ['さきの ますに たからを うえる', 'とおれば そのまま ひろえる'] },
+          { id: 'gulp', head: 'おおぐち', lines: ['いっぱいでも つめこめる', 'ひろった たからは 2'] },
+          { id: 'shine', head: 'みがく', lines: ['ほっぺの たからが そだつ', 'ちいさい たからから じゅんに'] },
+          { id: 'pick', head: 'ごほうびの ふだ', lines: ['1まい えらんで やまふだへ', 'えらばなくても いい'] },
+          { id: 'shop', head: 'おみせ', lines: ['ほしい たからより おおい ぶんが', 'おかねに なる'] },
         ],
+        // 動く絵の中の字（札選び・店）
+        art: { deck: 'やまふだ {n}', take: 'もちかえり {n}', want: 'ほしい {n}', money: 'おかね {n}', cap: 'ほっぺ +1', remove: 'ふだを ぬく', buy: 'ふだを かう' },
       },
       howto: { next: 'つぎ', back: 'まえ', close: 'とじる', story: 'おはなしを みる' },
       // おはなし（はじめてレベル0 を遊ぶ前。あそびかたから見直せる）と、章の変わり目の絵
@@ -1049,6 +1069,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         pages: [
           { id: 'ruin', lines: ['ハムスターの たんけんかが', 'ジャングルの おくで', 'ふるい いせきを みつけた'] },
           { id: 'clock', lines: ['いせきの ゆかは おおきな とけい', 'ながい はりに のって まわると', 'とおった たからが ほっぺに はいる'] },
+          { id: 'shard', lines: ['ゆかの たからは「ときの たから」の かけら', 'ときが たつと かけらは そだつ', '12を とおるたび ほっぺで ひかる!'] },
           { id: 'hero', lines: ['ほっぺが ぱんぱん!', 'とびらが しまる まえに', '12で とまって もちかえろう'] },
           { id: 'tower', lines: ['いせきは 3かいだて', 'てっぺんに ねむる', '「ときの たから」を めざそう!'] },
         ],
@@ -1069,6 +1090,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       },
       shop: { head: 'おみせ', money: 'おかね {n}', cap: 'ほっぺ +1', remove: 'ふだを ぬく', done: 'おわり', price: '{n}', which: 'ぬく ふだを えらぶ', back: 'もどる' },
       end: { over: 'おしまい', win: 'クリア', score: 'とくてん {n}', reach: '{c}かい {r}へやまで', short: 'ほしい たからが そろわなかった', got: 'もちかえり {b} / ほしい {q}', again: 'もういちど', copy: 'きろくを コピー', copied: 'コピーした', fail: 'コピーできない', deck: 'さいごの やまふだ {n}まい',
+        lostDoor: 'とびらで なくした', lostTrap: 'わなで おとした', grew: 'そだった', grewN: '{n}かい',
+        cause: { door: 'とびらが しまる まえに 12で とまろう', trap: 'おきた わなは とびこえよう', grow: '12を とおって そだてよう' },
         title: 'タイトル', best: 'しんきろく!', open: 'レベル{l}が ひらいた', openEasy: 'レベル{l} やさしくが ひらいた', rank: { gold: 'きん', silver: 'ぎん', bronze: 'どう' } },
     },
   };
@@ -2312,8 +2335,41 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       let grown = false;
       for (const p of [10, 11, 0, 1, 2, 3]) {
         if (p === 0) { cheek = cheek.map((v) => (v == null ? v : v + 1)); grown = true; }
-        put({ pos: p, cheek, banked: 0, sq, card: 'go', pop: grown ? 'grow' : null, hl: grown ? 'all' : null }, p === 3 ? HOLD * 1.5 : STEP);
+        put({ pos: p, cheek, banked: 0, sq, card: 'go', pop: grown ? 'grow' : null, hl: grown ? 'all' : null, plus: p === 0 || p === 1 }, p === 3 ? HOLD * 1.5 : STEP);
       }
+    } else if (id === 'seed') {
+      // たね: 動く前に、針の先の空きますに宝が生える（ぽん）。そのまま進んで拾う
+      let sq = [...'............'], cheek = [null, null, null];
+      put({ pos: 1, cheek, banked: 0, sq, card: 'seed' }, HOLD);
+      for (const q of [2, 3]) { sq = sq.slice(); sq[q] = 'g'; put({ pos: 1, cheek, banked: 0, sq, card: 'seed', pop: 'seed' }, STEP * 1.5); }
+      let n = 0;
+      for (const p of [2, 3, 4, 5]) {
+        if (sq[p] === 'g') {
+          sq = sq.slice(); sq[p] = '.';
+          put({ pos: p, cheek, banked: 0, sq, card: 'seed', fly: n }, STEP / 2);
+          cheek = cheek.slice(); cheek[n] = 1;
+          put({ pos: p, cheek, banked: 0, sq, card: 'seed', pop: 'pick', hl: n }, STEP * 1.5);
+          n++;
+          continue;
+        }
+        put({ pos: p, cheek, banked: 0, sq, card: 'seed' }, p === 5 ? HOLD * 1.5 : STEP);
+      }
+    } else if (id === 'gulp') {
+      // おおぐち: ほっぺ 3 つがいっぱいでも、4 つめ（上限をこえた橙の箱）につめこむ。拾った宝は 2
+      let sq = [...'...g........'], cheek = [1, 1, 1, null];
+      put({ pos: 1, cheek, banked: 0, sq, card: 'gulp', over: true }, HOLD);
+      put({ pos: 2, cheek, banked: 0, sq, card: 'gulp', over: true });
+      sq = sq.slice(); sq[3] = '.';
+      put({ pos: 3, cheek, banked: 0, sq, card: 'gulp', over: true, fly: 3 }, STEP / 2);
+      cheek = [1, 1, 1, 2];
+      put({ pos: 3, cheek, banked: 0, sq, card: 'gulp', over: true, pop: 'over', hl: 3 }, STEP * 3);
+      put({ pos: 4, cheek, banked: 0, sq, card: 'gulp', over: true }, HOLD * 1.5);
+    } else if (id === 'shine') {
+      // みがく: ほっぺのいちばん小さい宝が光って育つ（1 → 2）
+      const sq = [...'............'];
+      put({ pos: 3, cheek: [1, 2, null], banked: 0, sq, card: 'shine' }, HOLD);
+      put({ pos: 3, cheek: [2, 2, null], banked: 0, sq, card: 'shine', pop: 'shine', hl: 0 }, STEP * 3);
+      for (const p of [4, 5]) put({ pos: p, cheek: [2, 2, null], banked: 0, sq, card: 'shine' }, p === 5 ? HOLD * 1.5 : STEP);
     } else {
       // 起きている罠: すすむでは宝を落とし（盤に宝が転がり、箱が空く）、とびこえでは跳んで落とさない
       const sq = [...'...x........'];
@@ -2340,8 +2396,44 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     for (const f of s) { if (u < f.dur) return f; u -= f.dur; }
     return s[s.length - 1];
   }
+  // 札選びの動く絵: 札 3 枚のうち 1 枚が光り、下の山札の束へ下りる（束の数が 1 増える）。くり返す
+  const lerp = (a, b, u) => Math.round(a + (b - a) * Math.max(0, Math.min(1, u)));
+  function artFrame(g, x, y, w, h) { g.fillStyle = INK; g.fillRect(x, y, w, h); g.fillStyle = '#262b44'; g.fillRect(x + 1, y + 1, w - 2, h - 2); }
+  function pickArt(g, t, x, y, w, h) {
+    artFrame(g, x, y, w, h);
+    const u = t % 4, ids = ['seed3', 'gulp3', 'shine2'], cw = 27, ch = 21, gap = 5, x0 = x + Math.floor((w - 3 * cw - 2 * gap) / 2), cy = y + 6;
+    const deck = { x: x + w - cw - 16, y: y + h - ch - 6 };   // 束は右下、枚数はその左
+    // 山札の束（重ねた札の裏）と枚数
+    for (let k = 2; k >= 0; k--) { g.fillStyle = INK; g.fillRect(deck.x + k * 2, deck.y - k, cw, ch); g.fillStyle = '#c28569'; g.fillRect(deck.x + k * 2 + 1, deck.y - k + 1, cw - 2, ch - 2); }
+    const n = u >= 2.4 ? 11 : 10, s = lt('intro.art.deck', { n });
+    B.text(g, s, deck.x - B.textW(s) - 4, deck.y + 7, u >= 2.4 && u < 3.2 ? '#fee761' : '#ffffff');
+    ids.forEach((id, k) => {
+      let cx = x0 + k * (cw + gap), yy = cy;
+      if (k === 1) {
+        if (u >= 1.6) { cx = lerp(cx, deck.x + 2, (u - 1.6) / 0.8); yy = lerp(cy, deck.y - 2, (u - 1.6) / 0.8); }
+        if (u >= 2.4) return;   // 束に入った
+        if (u >= 0.8) { g.fillStyle = '#ffffff'; g.fillRect(cx - 2, yy - 2, cw + 4, ch + 4); }   // 選んだ札の光る縁
+      }
+      mini(g, id, cx, yy, cw, ch);
+    });
+  }
+  // 店の動く絵: 持ち帰り − ほしい → おかね が順に出て、ほっぺ +1・ふだを ぬく・ふだを かう が順に光る。くり返す
+  function shopArt(g, t, x, y, w, h) {
+    artFrame(g, x, y, w, h);
+    const u = t % 6, A = Game.text.ja.intro.art;
+    const rows = [[lt('intro.art.take', { n: 15 }), '#ffffff', 0.3], [lt('intro.art.want', { n: 11 }), '#c0cbdc', 0.9], [lt('intro.art.money', { n: 4 }), '#fee761', 1.6]];
+    rows.forEach(([s, c, at], k) => { if (u >= at) B.text(g, s, x + 5, y + 10 + k * 14, c, INK); });
+    if (u >= 1.6) { g.fillStyle = '#fee761'; g.fillRect(x + 5, y + 35, 50, 1); }   // 引き算の線（おかねの上）
+    [A.cap, A.remove, A.buy].forEach((s, k) => {
+      const bx = x + 60, by = y + 8 + k * 21, bw = w - 64, bh = 15, on = u >= 2.4 + k * 1.1 && u < 3.5 + k * 1.1;
+      g.fillStyle = on ? '#ffffff' : INK; g.fillRect(bx, by, bw, bh);
+      g.fillStyle = on ? '#feae34' : u >= 2.4 ? PAPER : DIM; g.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+      B.text(g, s, bx + Math.floor((bw - B.textW(s)) / 2), by + 4, INK);
+    });
+  }
   let miniFloor = null;
   function introArt(g, id, t, x, y, w, h) {
+    if (id === 'pick' || id === 'shop') return (id === 'pick' ? pickArt : shopArt)(g, t, x, y, w, h);
     const f = frameAt(id, t), A = B.all();
     // 背景（遺跡の床の色）と枠
     g.fillStyle = INK; g.fillRect(x, y, w, h);
@@ -2404,20 +2496,25 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         const s = String(c.n * 5); B.small(g, s, bx + 1 + Math.floor((9 - B.smallW(s)) / 2), cy + 7, INK);
       });
     }
-    if (!f.hand) B.text(g, lt('hud.cheek'), rx, y + 19, '#ffffff');
-    const box = (i) => ({ x: rx + i * 12, y: y + 29 });
-    for (let i = 0; i < 3 && !f.hand; i++) {
+    if (!f.hand) B.text(g, lt('hud.cheek', { n: f.cheek.reduce((a, b) => a + (b || 0), 0) }), rx, y + 19, '#ffffff');
+    // ほっぺの箱: ふつうは 3 つ。おおぐちの絵（over）は 4 つで、4 つめは上限をこえた橙の縁（遊ぶ画面と同じ色）
+    const nb = f.over ? 4 : 3, bs = f.over ? 10 : 11, bstep = bs + 1;
+    const bx0 = f.over ? x + w - 2 - nb * bstep : rx;   // 4 つ並べるときは、絵の枠に収まるよう右に寄せる
+    const box = (i) => ({ x: bx0 + i * bstep, y: y + 29 });
+    for (let i = 0; i < nb && !f.hand; i++) {
       const b = box(i), v = f.cheek[i], hl = f.hl === i || (f.hl === 'all' && v != null), lost = f.lost === i;
-      g.fillStyle = lost ? '#e43b44' : hl ? '#ffffff' : INK; g.fillRect(b.x, b.y, 11, 11);
+      g.fillStyle = lost ? '#e43b44' : hl ? '#ffffff' : i >= 3 ? '#f77622' : INK; g.fillRect(b.x, b.y, bs, bs);
       g.fillStyle = v == null ? '#193c3e' : v >= 3 ? '#feae34' : v === 2 ? '#fee761' : '#2ce8f5';
-      g.fillRect(b.x + 1, b.y + 1, 9, 9);
-      if (v != null) B.small(g, v, b.x + 4, b.y + 3, INK);
+      g.fillRect(b.x + 1, b.y + 1, bs - 2, bs - 2);
+      if (v != null) B.small(g, v, b.x + Math.floor((bs - 3) / 2), b.y + Math.floor((bs - 5) / 2), INK);
+      // 12 を通って育った直後: 箱の下に「+1」
+      if (f.plus && v != null) { const s = '+1'; B.small(g, s, b.x + Math.floor((bs - B.smallW(s)) / 2), b.y + bs + 2, '#fee761'); }
     }
-    if (!f.hand) gemIcon(g, rx, y + 44);
+    if (!f.hand && !f.plus) gemIcon(g, rx, y + 44);
     if (f.hl === 'bank') { g.fillStyle = '#ffffff'; g.fillRect(rx + 7, y + 44, B.textW(String(f.banked)) + 2, 9); }
-    if (!f.hand) B.text(g, String(f.banked), rx + 8, y + 45, f.hl === 'bank' ? INK : '#fee761');
+    if (!f.hand && !f.plus) B.text(g, String(f.banked), rx + 8, y + 45, f.hl === 'bank' ? INK : '#fee761');
     // ほっぺへ飛ぶ宝（針の先と箱のちょうど中間）
-    if (f.fly != null) { const b = box(f.fly); g.drawImage(A.gem, Math.round((tip.x + b.x + 5) / 2) - 3, Math.round((tip.y - 8 + b.y + 5) / 2) - 3); }
+    if (f.fly != null) { const b = box(f.fly); g.drawImage(A.gem, Math.round((tip.x + b.x + (bs >> 1)) / 2) - 3, Math.round((tip.y - 8 + b.y + (bs >> 1)) / 2) - 3); }
     // その場の一言は、ハムスターの頭の上に（絵の枠の中に収める）
     if (f.pop) {
       const s = lt('pop.' + f.pop), col = f.pop === 'drop' ? '#f6757a' : f.pop === 'leap' ? '#2ce8f5' : '#fee761', sw = B.textW(s);
@@ -2605,7 +2702,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         ids.forEach((id, k) => { if (id) out.push({ id: pre + k, x: x0 + k * (w + gap), y, w, h: L().hand.h, card: id }); });
       };
       if (app.busy) return out;
-      if (app.intro != null) { const I = L().intro; out.push({ id: 'introOk', x: I.x + 30, y: I.y + I.h - bh - 6, w: I.w - 60, h: bh, label: lt('intro.ok'), center: true }); return out; }
+      // 説明の札: 出てから少しのあいだは閉じない（直前の指で閉じないように）
+      if (app.intro != null) { const I = L().intro; out.push({ id: 'introOk', x: I.x + 30, y: I.y + I.h - bh - 6, w: I.w - 60, h: bh, label: lt('intro.ok'), center: true, off: app.introT < Game.config.play.introMin }); return out; }
       // 下の段を左右 2 つに分けたボタン（左: やまふだを見る）
       const half = (idL, labelL, idR, labelR) => {
         const y = P.y + P.h - bh - 6, w = Math.floor((P.w - 16) / 2);
@@ -2632,8 +2730,10 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         out.filter((b) => b.card).forEach((b) => { b.price = price('card'); b.off = !Game.run.canBuy(run, 'card', +b.id.slice(3)); });
         half('deck', lt('deck.see'), 'done', lt('shop.done'));
       } else if (run.phase === 'over' || run.phase === 'win') {
-        // 終わり: さいごの山札を見せる（押しても何も起きない）。右上: タイトル、左下: きろくを コピー、右下: もういちど
-        endDeck(run).forEach((m) => out.push(m));
+        // 終わり: クリアなら、さいごの山札を見せる（押しても何も起きない）。おしまいなら、負けのわけの下に山札を見るボタン。
+        // 右上: タイトル、左下: きろくを コピー、右下: もういちど
+        if (run.phase === 'win') endDeck(run).forEach((m) => out.push(m));
+        else row('deck', P.y + 126, lt('end.deck', { n: run.deck.all.length }), { center: true });
         out.push({ id: 'title', x: P.x + P.w - 34, y: P.y + 3, w: 31, h: 12, label: lt('end.title') });
         half('copy', app.copyMsg ? lt('end.' + app.copyMsg) : lt('end.copy'), 'again', lt('end.again'));
       }
@@ -2723,19 +2823,41 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // ---- ほっぺ ----
-  function cheek(g, app) {
+  // 見出しの数: ほっぺの価値の合計。12 を通った直後（app.growShow）は from から to へ 1 ずつ数え上げる
+  function cheekSum(app) {
+    const G = app.growShow, total = Game.room.value(app.vis);
+    if (!G || G.t >= Game.config.play.growCount) return total;
+    return Math.min(G.to, G.from + Math.floor((G.to - G.from + 1) * Math.min(1, G.t / Game.config.play.growCount)));
+  }
+  // ほっぺの箱の並び。箱の始まりは見出し（合計の 2 けたぶん）の後ろ。上限が大きくなっても、おおぐちで上限をこえても、窓の幅に収める（こえた分は橙の縁）
+  function cheekBoxes(app) {
     const C = L().cheek, v = app.vis;
-    B.text(g, lt('hud.cheek'), 2, C.y + 2, '#ffffff');
-    // 上限が大きくなっても、おおぐちで上限をこえても、窓の幅に収める（こえた分は橙の縁）
-    const n = Math.max(v.cap, v.cheek.length), room = V().w - C.x - 1;
+    const x0 = Math.max(C.x, 2 + B.textW(lt('hud.cheek', { n: 99 })) + 3);
+    const n = Math.max(v.cap, v.cheek.length), room = V().w - x0 - 1;
     let gap = C.gap, s = Math.min(C.s, Math.floor((room + gap) / n) - gap);
     if (s < 8) { gap = 1; s = Math.max(7, Math.floor((room + gap) / n) - gap); }
-    for (let k = 0; k < n; k++) {
-      const x = C.x + k * (s + gap), val = v.cheek[k], y = C.y + Math.floor((C.s - s) / 2);
+    return { n, y: C.y, box: (k) => ({ x: x0 + k * (s + gap), y: C.y + Math.floor((C.s - s) / 2), s }) };
+  }
+  function cheek(g, app) {
+    const C = cheekBoxes(app), v = app.vis;
+    // 見出しは価値の合計つき（持ち帰りと同じ数で、育った分が見える）。12 を通った直後は数え上げる
+    B.text(g, lt('hud.cheek', { n: cheekSum(app) }), 2, C.y + 2, '#ffffff');
+    for (let k = 0; k < C.n; k++) {
+      const { x, y, s } = C.box(k), val = v.cheek[k];
       g.fillStyle = k >= v.cap ? '#f77622' : INK; g.fillRect(x, y, s, s);
       g.fillStyle = val == null ? '#193c3e' : val >= 3 ? '#feae34' : val === 2 ? '#fee761' : '#2ce8f5';
       g.fillRect(x + 1, y + 1, s - 2, s - 2);
       if (val != null) { const w = B.smallW(val); B.small(g, val, x + Math.floor((s - w) / 2), y + Math.floor((s - 5) / 2), INK); }
+    }
+    // 12 を通った直後: 宝のある箱ごとに「+1」が上へ浮かんで消える
+    const G = app.growShow, P = Game.config.play;
+    if (G && G.t < P.growPlus) {
+      const str = '+' + Game.config.room.grow, w = B.smallW(str), rise = Math.round((4 * G.t) / P.growPlus);
+      for (let k = 0; k < v.cheek.length; k++) {
+        const { x, y, s } = C.box(k), px = x + Math.floor((s - w) / 2), py = y - 7 - rise;
+        g.fillStyle = INK; g.fillRect(px - 1, py - 1, w + 2, 7);
+        B.small(g, str, px, py, '#fee761');
+      }
     }
   }
 
@@ -2820,7 +2942,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       // 2 行め: ほしい たから（いま 12 に止まればそろうか）
       if (v.banked >= v.quota) lines.push([lt('hud.met'), '#fee761']);
       else if (ready(v)) lines.push([lt('hud.ready'), '#fee761']);
-      else lines.push([lt('hud.need', { n: v.quota - v.banked - Game.room.value(v) }), '#ffffff']);
+      else lines.push([lt(Game.room.needGrow(v) ? 'hud.grow' : 'hud.need', { n: v.quota - v.banked - Game.room.value(v) }), '#ffffff']);   // 盤の宝だけでは届かなければ「そだてよう」
     }
     lines.slice(0, 2).forEach(([s, c], k) => B.text(g, s, Math.floor((V().w - B.textW(s)) / 2), y + k * 10, c, INK));
   }
@@ -2837,7 +2959,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (n('full').length) a.push(lt('pv.full', { n: n('full').length }));
     if (n('leap').length) a.push(lt('pv.leap'));
     if (drops.length) b.push([lt('pv.drop', { n: drops.reduce((s, e) => s + e.v, 0) }), '#f6757a']);
-    if (n('pass').length) b.push([lt('pv.grow'), '#fee761']);
+    const gr = Game.room.grown(ev);   // 12 を通って育つ分（ほっぺが空なら育たないので出さない）
+    if (gr) b.push([lt('pv.grow', { a: gr.from, b: gr.to }), '#fee761']);
     const bank = n('bank')[0];
     const hit = bank && v.banked < v.quota && bank.banked >= v.quota;
     if (bank) b.push([lt(hit ? 'pv.bankMet' : 'pv.bank', { n: bank.got }), '#fee761']);
@@ -2905,7 +3028,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
   // ---- 板（選ぶ・店・終わり） ----
   function panel(g, app) {
-    if (app.intro != null) { dimAll(g); introCard(g, app.intro, app.time); for (const b of R.btns(app)) button(g, b, app.press === b.id, false); return; }
+    if (app.intro != null) { dimAll(g); introCard(g, app.intro, app.time); for (const b of R.btns(app)) button(g, b, app.press === b.id, b.off); return; }
     const run = app.run, P = L().panel;
     g.globalAlpha = 0.6; g.fillStyle = INK; g.fillRect(-R.fx, -R.fy, R.Lw, R.Lh); g.globalAlpha = 1;
     g.fillStyle = INK; g.fillRect(P.x, P.y, P.w, P.h);
@@ -2947,9 +3070,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // どこで、いくつ足りずに終わったか
         const h = run.hist[run.hist.length - 1];
         head(lt('end.reach', { c: run.ch + 1, r: run.no + 1 }), P.y + 30, '#ffffff');
-        if (h && !h.met) { head(lt('end.short'), P.y + 42, '#f6757a'); head(lt('end.got', { b: h.banked, q: h.quota }), P.y + 54, '#ffffff'); }
+        if (h && !h.met) {
+          head(lt('end.short'), P.y + 42, '#f6757a'); head(lt('end.got', { b: h.banked, q: h.quota }), P.y + 54, '#ffffff');
+          // 負けのわけ: その部屋の出来事 3 つ（0 でも出す）と、ひとこと（金、2 行まで）
+          const rows = [['end.lostDoor', String(h.lostDoor || 0)], ['end.lostTrap', String(h.lostTrap || 0)], ['end.grew', lt('end.grewN', { n: h.grew || 0 })]];
+          rows.forEach(([k, val], i) => {
+            const y = P.y + 68 + i * 10;
+            B.text(g, lt(k), P.x + 22, y, '#c0cbdc', INK);
+            B.text(g, val, P.x + P.w - 22 - B.textW(val), y, '#ffffff', INK);
+          });
+          B.wrap(lt('end.cause.' + Game.run.cause(h)), P.w - 12).slice(0, 2).forEach((s, i) => head(s, P.y + 102 + i * 10, '#fee761'));
+        }
       }
-      head(lt('end.deck', { n: run.deck.all.length }), P.y + 68);
+      if (run.phase === 'win') head(lt('end.deck', { n: run.deck.all.length }), P.y + 68);
     }
     for (const b of btns) {
       if (b.card) { card(g, b.card, b.x, b.y, b.w, b.h, { dim: b.off }); if (b.price != null) { const s = String(b.price); B.text(g, s, b.x + Math.floor((b.w - B.textW(s)) / 2), b.y + b.h + 2, b.off ? DIM : '#fee761'); } continue; }
@@ -3539,6 +3672,152 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     drawSide(g, hamSide(14, 0, 0, t % 3 > 2.85), 40, 130);
   }
 
+  // ==== おはなし 3 枚め: 床の宝は「ときの たから」のかけら。上に光る懐中時計、こぼれたかけらが時計の床に散らばり、探検家が見上げる ====
+  // 背景と探検家は、agy で生成した手本（dev/hero/reference-shard.jpg。結末と「2かいへ」の手本を参照に渡した。ユーザーが 3 枚から選んだ）を
+  // tools/pixelize.py に通したもの（sh dev/hero/shard.sh → out/shard.js を貼る）。手本の時計とかけらは石の色にしてあり、
+  // 時計は結末と同じ bigWatch（金）、かけらは遊ぶ画面の宝の絵で描く。光の筋とかけらの光はゆっくり
+  // tools/pixelize.py reference-shard.jpg --size 135x150（135×150、色の記号 1 字 + 長さ 1 字。'.' は透明）
+  const SHARD_PAL = ['#181425', '#262b44', '#3a4466', '#733e39', '#265c42', '#5a6988', '#3e8948', '#b86f50', '#d77643', '#c28569', '#8b9bb4', '#f6757a', '#e4a672', '#e8b796', '#c0cbdc', '#ead4aa', '#ffffff'];
+  const SHARD_ART =
+    'cIfQb/bTfMcAfBbAcIbAcEbBfOb/bXkAfIcAfEbAcFbBcDbBfFcBfDkBb/bbcAkAfDcAfHcKbAfJcAfBkAb/bfkBfAcAfJcBbAcFbAfKcAfAb/bkcAfKbAcH' +
+    'bAfIkBbAfAb/bfcAbDfJbAfAcEbBfBcBfGkAbAfBb/bfcAbDcAkAfGbAfCbAcCbAfEcBfCkAbBfDb/becAbDeAbAkAfDcAfEbAcBbAfHcAfAkAbAcAfEb/bj' +
+    'eAcAbBkAbAfHbBfIbDcCfCcAbQcAfAb/bKcAbDeBcAfAbBkAfHcAfIkAbBeBfBbBfAeAcAeBbKcCfDcAb/bFeAbAcAeAbAcBeAfDkBfRbAfAeCfEbAeCcAbH' +
+    'cEfHb/cAeAbAcAeAcAeBcBeAfDbAkAfQkAbAfBeCfFbBeAcAbCeAbCcEfIbMcAfAbncAfCcBbBcAeDcAeAfBeBfEbAkAfOkAbAfCeDfGbCeDbBcDbAfIb1fE' +
+    'eAfAcCeCfAcAeAcBeBfFbAkAfMkAbAcAbAfAbAeDfIcAfAbAcAeBbAcDbAfIbbcHbQfEcAeAcAeAcAeBcAfCeAcAfAeBfEbBkBfEbBfEkAbAcCbAeAcBgAcA' +
+    'fHbAfCcAeAcAbBcBbAfIbZcLbNfGeBcBfBcAfCeBfAcBfBcEbAkAfDbAfCbAfCbAcBbAcEbBfMeBfCbAcBfAcAfFcAbXcDfAoAfAkBfAcEbLfDcCeAcAfHcA' +
+    'eAfAeBbAcEbBcAfBbBfFbCfDbAeAbAcCbAcAbAfEcAfDcAeAfGcCfAbAfCbAcBeAbAeAcAeAbOcDfAoAkFfAcDbLcCfAeCfJgAcAeBcCbBfCbBcAfJkAbAfD' +
+    'eAbBcHfBcAfDcAeCfHbAfAcAbEeDcAbMcEoBfFkBfAcDbGcBfGeBcAfDcBbAcAbAcAeCcAbAcAfDbAfFcAkBfBkCbAfDgAeAcCbBcFbBfDgAeCfOcAeCcEbF' +
+    'cAbAcEfAoAfIkAfAcDbBcAbBfGcAfAeCcAfDcAbAcDbAeAgAbAfAcAfDbAfFcCkEbAfCeAgAcAfDcAfAbBcIgAeAcBeAfFcAfHeCfFcAbDcFfAkAfJkAfAcG' +
+    'bBfHkAeCcAfAbAcCfAbCfBcAgAcAfFbAkBfAkBcAbAcDkBoAbAfBeBgAcAfJbBcEgAeAfAcBfFcAfHeBfHbCcGfAkAfCkEfBkBfAcHfCkBfCcAkAeBcAfAcC' +
+    'bBfFgAcAfFbAkBcDfAbAfBcAfAcAkAbAfBeBgAcAfEcAfHbDeAcCfAcAfDbAfGeAgAfGkAfAcIfBkAfBkFfBkBfAcHkCoAkBcCfAcAeAcAfAbAfAbAfCcAfD' +
+    'gAcAfCcCbAcCbCfAkCfAbAcCfBeAcAgAcAfQeAgAbAcBbBfCcAfBcCfCcAeAfAkAfCkDfAcEfAcBfBkCfFkAfAkAfCeAcAfAcDfEcFgAcAfIcBfAgAeAfCcA' +
+    'fBbDfAkBcBkCbAcBfDcAgAcAfHcAfGcAeAgAfBcAfBbAfAbBfGcAeBcBfBkEfAcEfAcAfDkBfAoAkDfAkAfGcDfDcEfAgAeBfGcBfCeBfCcAfEbAkBfBcAfA' +
+    'cAkAbAfFcAeBcAfGcAfAcAfEeBgAfBcAfJcDgAeAfKcDfGkHfFoAfBeAfBkCfDcAfAeCgAeAfEcAfEeBfBcAfFbAkAcBfAkCbAfGcAeCfJcAfDeDfOeAgAcD' +
+    'fEkCfJoBkFfAoAfDoCfCoBkDfFeBfLeAgAfBcAfGbAkBbCkAbAfGcAeCbAcAbAkAfGcAfCeAfAeBfKcAfBcAgAeAcDfBkFoBkBfBoAfBoDfAkCoDfCoBfCoB' +
+    'kJfAeBfEkCfEeAcAbCfFbAkAbAeCbBfDcAbBcAeAcGbBfEcAfEeAfJcAfCeAgAfDkBfAkCoGfBoFkDfBoDfAoHfBkGfAeBfDcAfAkCfAcAfAbAcAbAeAcDbA' +
+    'fDbBcAgDfEbCeBcFbBcAfBkAfBcAfBcAfBeBfFcAfEcAgAeAfAkGfAkAoKkMfAoKfBkCcAkAfAeBfDcAfAkDcDbAgAcDbCfBbBgDkAfDbDgAcAbCcGkAfDkA' +
+    'fCcAeCfDcAfFeBfAkEfAkEoHkCoCkKfAoKfAkAfAcCgAeAcAfBcAfBkCcFgAeAbGfAcAkBgBfAkAfCbDeAbFcHfAcAkAfAkAfBeEfBcAfEeDcCkHoHkBoCkB' +
+    'fAkLoIkBcAfBkBgAeAfBcAfCkAfAcGbAgAbGeAbAkBfCkAfBbMcFbBfCkAfBeCfAeBcAkBfCeAgAcAeAcGfAkBoIkAoCkBoHkHoHkBcAfAkFfAkAfBkAfAbA' +
+    'cFbBgAeAbEeAbBkBfBkBfAbIeAbFcBbBcBkBfCkAfAeBfBeBgAeBgCcBgAfBcBfAcBfBoIkAoBkAfAoLkGoDfAoBfAoAkBfAkEfAkDcFbDgAeBbCeBbBkBfB' +
+    'kBbIeAgAbGcEfDkAfHcAeDcAbBgAbCcCfEoFkAoBkBoNkGoBfDoBkBcAkDfAkEfBcBbFgAbBeCbDkBfAkCbIeCbGcEfCkAfDcAfFbEcAbDcDfDoDkAoBkAoR' +
+    'kFoAfCoCkCfAkCfAkDfCcCbEgAbCeBbDkBfAkCbIeAbAeAbGcFkBfEcAfCkBbCeAbBeAbDcEfAoFkDoSkEfAoCfBoBkBfCcAfAcBkAcAfBcCbFeAbDeAbDkB' +
+    'fAkCbIeAbJcDbAkAfAkBcAkAfBkAfAkBbKcGfAoDkDoTkFoAfDoBkBcBkEcBfBcAfAbHcAbCeAbDkBeAkCbHeBbJcBbAcBkBfAkAcAfAcAkBcBbKcGfCoDkB' +
+    'oQcAoDkEfFoAfAkBcAfBkDcAfBbAfAbQkBcAfAkAbJeAbJcEbAfBkAcCkCcAbAcBbHcGfCoCkCoPcAoEkCfAkAfAoAfDcAoAkCfBkCcAfDbJeAbGkCcBbJeA' +
+    'bJcFfBkAcBfAkCbBcBbBcEfCcEfDoAkCoPcAoFkCfAkBoAfEoDfAkAoAkBcAfDbHeAbIcBkCbJeAbKcEkDfBkCbAcJfBcBfEoDkCoGcBoFcAoHkCfAkAoEfA' +
+    'oDfAkEfDbHeAbJcAkCbJeAbKcCbBfBkAcBfBkBbAcJfIoCfAkBfAoHcAfAoCcBoIkCfAkAfAoDfAoDfBkBfAcBfCbHeAbIkEbAcAbUcAfBbAkFfBcAbAcJfI' +
+    'oCfAkCoIcBfBcAoJkCfAkAfAoGfAkAoEkAcCfAbRkEbAcCbQfEbAkJcIfIoDfAkBfAoAkBoGfAkBoIkEfAkAfAoKkDcAfDbOcBkFbAcCbNcAbAfDbBcAfAkH' +
+    'cIfIkAoCfAkCoKkBoKkCfAkAfAoJkBfBcBfDbNcCkEeBcDbLcBbAcAbAcDfAkCfDcKfJoCfAkCoXkCfAkAfAoAfDoAfDkCcEfBbAcAbKcDkEeBcEbJcHbBcB' +
+    'fAcCkCcJfMkDoXkCfAkAfFoCfAcHfBcDbJcDkEeBcEbIcEbCcDfGcOfIoAkCoWkDfAkAoAfGkAfEkAcAfDcDbIcEkBfAeDcFbHcFfAcDfBkCfCbAcNfCoAfE' +
+    'oAkDoBkAoPkAoBkCfAkBoAfEcAkGfAcAfCbAcEbHcEkBeBcAeAcGbGcGfBcCfBkBfBkAfAbAcNfHoCkCoVkCfAkAfAoAfEcAkGfAcAfCbAcEbGcEbAkAeAcA' +
+    'eAgAeAgAeAcEbGcGfBcBbAfAkCfAkAfAkAbAcNfFoEkDoTkFoDfDkGfEbAcEbGcDeAgAeAgAeAgAeAbBgAcEbGcGfCcBfBkBfBgAkAbAcNfEoFfAkDoRkDfA' +
+    'kAfAoEkAfBkGfEbAcEbHcCeAgBeAgAeAfAbAcFbIcFfBcAfAcBkCfAkAgAkAbAcNfEoGkDoQkDfAkAfAoFkBfAoBkAoAkDfDbAcEbHcBgBeAgAfAeAcAkAbA' +
+    'cGbHcFfBcAfAcBkGcNfFoHkEoNkEfAkAfAoEkCfAoDkBfAkAfDbAeAcDbGcDeBcAfAgAeAkAbAcGbGcGbAfCcBkGeAbAcKfGkAoCfBkAoBkEoLkEfAkAfAoA' +
+    'kBoCkCfAoDkDfDbAeAcEbFcEgAfAkAeAcAkAbAcGbGcGfDcBkGeBcIfIkCfBkBoCkFoGkGfAkAfAoBkAfAkAfAkCfBoDkBfFeAbAcEbFcDgBcAkAfAkBbAcG' +
+    'bGcGfDcAfAkGeAcIfKkAfEoDkQfBkAfAoBkCfCkBfBoDkDcAfBeBcFbFcEeAfAkEcGbGcGfDcAfAkEeCcIfQoEkOfCoEkAfHkAoCkCeAcBeAcAbAcFbFcEeA' +
+    'kBeAkCbBcEbGcHfGgCeAgAcAbCcGfLoAfCkBoEfAkIfDoGkAfHkAoCkCgAeBcAfAbAcFbFcFkBgAeAkBbCcDbGcGbAcAfAcBfBkAeAkAeCcAfCbAcFfPkBoH' +
+    'fIoCkCoBkCfKkCgAeAcAfBbAcFbFcFkBcAgAeAkAbDcCbGcIfAcBkAfBeEcAfEbAcBfSkAoPkCoAkHfGcAkAfBoAkAgBcBeAfAbAcFbFcFkBfAcAgAcAgAeA' +
+    'bBcCbGcGfCcAfAkBfAeCfAkAcAfEcDfPcAfAkAoOkGfBkDfHkAoCkAgAeAfBcAfAbAcFbFcFkCcAeBgAbCcCbGcGfCcAfBkAeAgAeAcAkBcAfEcEfOcAfAkA' +
+    'oOkDfAkAfCkCfIkDgAeAcAfBcAfAbAcFbFcCbCkCfAcAeAbDcCbGcGbAfAbAcBfAeCcBkBcHfEcBfNoIkBoCkBfAkBfBkAfCkAfIkDeAgAcAkAfAcBfAbAcF' +
+    'bFcBfAcCkCfAeCbDcBbGcFbAfCcBeBcAfAkBcCfBcAfDcAbAcBfAcBfNoIkCoAkBfBkCfAkAfMkCeCcAfCcAfAbAcFbGfBcCkCcBgBbDcBbGcFbAfCbAeBcA' +
+    'eAkDfAbAfBcAfFbAcCfOoAkBoEkGfBkBoAkAfMcAkAeAgBeAkBfEbAcFbFfCcCkCcBeBgAbLcBbAcDfCeAfBeAgAeAkCfAbAfBcAfFbAcDfMkBoAkBoCkHfC' +
+    'oBkAfMgAeCgAeAkCfDbAcFbFfCcCkCcAgAeAbNcBbAcDfBeAbAfBcAgAeAkCfAbAfBcAfFbAcDfGcEfAkBoFkAfJkBfNeBfAkAeBkBfEbAcFbFfBcDkBfAeB' +
+    'bOcBbAcDbAeAcBfBkAeAkDfAbAcFfAcHfDcAfHkAoEkAfaeAfAkCeAkBfEbAcFbEfCcDbAkAcAgAeAbOcBbBcBbAeAcCfBkGbAfEcAfGcBfJcBfAkBoDfAkB' +
+    'fCkAfAkBfQeAcAfAkFfEbAcFbEfCcDbAfAgAeAcAbOcBfAcBbAeBcBfDkEfAbAfEcAfHcAfCcAfFcAfCkDfAkCfEkBfRcAfAkGfDbAcAfAcDbEfCcDbAfAgA' +
+    'kBbOcAfAcCbAeBfAcAfCkFfAbAfNcAfCcAfEcCfAkDfAoAfAkAfEkBoAkAfQcAfAkGfCcBeAcAbGcAbCcEbAkAeAkCbOcAbDeAfBcAfCkEfBdHfBcBfAcGfF' +
+    'cDfAkDfAkAfEkAoBfRcAfAkFfDcAeAbIfDcEoAkAfAkCbPcBbCfBcAfCkDdChAmGdBfPcBfBkFfAcAfDkDfSkFfDeAbIfEcEkFfCcCbIcCbBcAfAcBfCkCdA' +
+    'hBmKdAfOcBfBkFfBcAfCkCfLcCfEkGfBeBbJcEbAcCkFfAcEbHcBbAcDfAcBfCkBdAhCmKhAdCmCdAfLkFfBcAfEkAfKcHfAkEeFbAcDbBfDcEbAcBkFfBcD' +
+    'bHcAbBcDfAcCfBkBhBmBhAmJhBmFdAfKkEfCcAfQcFfCkEeCfBeAbAcDbAfCcJkFfHbFcGfAcBfCkAhCmBhAmEdCmAdAhCmEdAfCcAfGkEfCcAfFcAfIcEfB' +
+    'cBfBkBfAeAgAeAfCcAbAcDfAcJbCkFfCcBfCbEcHfAcAfDhCmGdBmCdBhCmEfBcCfAcCfCkEfCcAfFcAfBcAfEcEfBcCfAkCgBcAfDcAbAcCbAcIfEkFfCcC' +
+    'bFcIfAcAfCdAhDmFdAmAhCmAdAhBmEfBcBfEcAfEkEfAcAfBcCfDcKfAcDfBgBeAkAfFbAcCbAfAcAfAcCbCfEkEbCfJbAcHfBcAfAdBhCmFdAmBhDmAdAmE' +
+    'dAfBcAfFcAfEkCoAkAfAcAfCcBfHcEfCcEgAeAcAkBfBcAfCbAcBfCcEfAbBcDbAkAfAkCbAfDcAfGbBcGfBcAdChEmChAdAmAlBhCmAdAmDdCfGcBfFkDfA' +
+    'cAfDcAfIcCfBcFeBfAkCfAkAfDbAcAfDcCbAfIkAgAfAgBkAfDcAfGbCeAcAeAcCfCdAhAdAhFmBhAdAmAlChCmEdAiAmAdAfFcBfEkEfFcAfDcEbBcBbFcA' +
+    'eAfBkAfBkAfBcAfBbAcAfCcDbAfFcAfBkAgAfAgBkAcBbBcCfAcCbEcAeAcCfChBdAhIdBlChCmDdAhAiBmAdAfEcBfFkCfKcBfDcAfLkBfEcAfBbAcBfAcC' +
+    'bCcCfAbBcCkAgAfAgBkAfHkCfDbAcEfChBdAhHdDlAhCmDdAhAaAqAdAiBmAdAfBcBfGkBfLcAfRkAfDkAfAcAfBbAcBfAcBfGcAfDbAcAgAeAgBcAbAfFcB' +
+    'fGcEfCdAhAdAhEdBhCdCmAhAmDdAiBaBbAiBmBdAfAcDfDkAfEcAfEcAfAcBfCoBfJcAfBkAfGcAfAbAcEfEcAfFbAgBfAcBkAbAfGcAfCcBbAcAbBcAbBfA' +
+    'cCdFhFdDmDdAiCaBbAiBpAhAlAdAfAcAfCkHfAcAfEcBfAkBfCkBfIbAkAfBkAfDbCfBbAcCbCfCcAfFkAeBkEbAcJfBkBfCbAfEdBhGdChAmEdBiHpDdAfJ' +
+    'kAcAfAcBfWbAfCkDfGbBfAbAfCbBcGbAkCfDcBfBkBfBkEcAfEbCfChAdBhDdBhCmEdBiGpFdAfAcAfAkLcAfCcAfLcAfDcAkAcCfDcAfDbAcBbAfDcAkDcA' +
+    'kCfAbAcAfBcAfAkDbAfCkAcAfKbAfDhLmDdBhAiFpHdAfAbAfMcAfAcBkBfBcAfAkAfAcJbAkAfBkEcAbBcAfBcCfHbAcAfCbAkFfAkBfAbAfOcAbAfCdAhK' +
+    'mCdChAiEmApHdAfBcAfMcAfFkAoBkBfJkAfAkAfIcBfAbCfAcAfFcAfDbAfAkCfEcBbAfBcFfAkCfBkCfBdAhLdBhCiFpIdAfBcAfVoAfKcAkAfGkCbAcAbA' +
+    'fCkAfHcBfBbBcAfDcBbAcAkDbAkBfCkEfHdAhIdBhCiGpJdAfBcAfKgAfAcAfBcDfLeBcAkAfGkAfAkAbAcAbAfEkDfBkCbAkDcAbAcAkDeAgCkAbAfSdHhE' +
+    'iHpIdAfMgBfBcAfNcAfAcBeCfKcAfAbAfIkAfDbAkAfBkAfBcAfEgCkAbAfEcAfCcCfAcBkBfEdAhHiIpHmAdAfCcIeAgBcAfAcAfRgBcAfAgBfGbAcAbAcA' +
+    'fAcAfAcBfIbAkAfLgBkAbAfCcAfAcBfAkDfAkEfCdBhGiKpFmAdAfNgAfEkEfMgBcAeAgCfDbAfAkHfCcAfEbAkAfLeAgBbAcDfBkFfAcAfEdMiImBpAmCdA' +
+    'fJkAfEkAfCkFfBkCfKgCeAcDbAfGcAkHfAcAbAkBfMgAbAfBkAfDcAfEcAfCdAhMdBiCdGmCdBfHkAcAfAcBfAkCfAkAfDkAoBfAkDfCkFfJbAfKkEfAkAbA' +
+    'kAfMkAgAbAfAgAfEcAfEcBfBdAhLdHhEdCkKcAkRoBkCfHkDfFcBfBcCfEcAfCoAfAbAfAkAfMgAfAgAfFcAfAcDfCdAhLdQkKfAkgfEkBfGcCfHgAbAgAfA' +
+    'gAfKgBbAeBgAcAbBfAcBfGdAhKdJiDdDkAcCkUfGkAfAkKfAkDfAkBfIcBfAcAfBgAfAgAbAgCfGgAfBgCeAgBcBfLdAhJdHhBiGdBnBoAcAoAkAoEfAoCfB' +
+    'oGfAoAkHfBkAfCkAcAfCkFfBkEfFcBfAbAeAgBeAgCfGgAfAgBcAeBgFkBfBkCfCdAhKdBhBdBhBiJnBoBcAkDfBkAfBkBfAkHfEkBoCkBfAkBfAkCfCkKfD' +
+    'cBfBgAeAgCeAgFfBeEcAgJkHcAdBhAdChEdBhCdBhAiLkCcAkBfAkGfAkDfAkCfBkGfBkBfAcAfAkAoAkGfAkAfAkCfDkBfAgAfBgIeAcAeAgAeAbBcAeBgJ' +
+    'fAkFfCcAdDhAdHhCdBhAiLkBcAkGfBkPfBkEfCkDfAoBkAoAkFcAfBkHfAgJcBeAbAeAgDfEgBfDkCcAfAkCcAhBdBhAdFhFdAhAiLkAcBkFfCkHoAkJcCkE' +
+    'fCkCfCcAkCfBkBfCkGfEgGeAcAeCfKcBkFcBhCdDhIdBhAiLkAcAkHfAkEoFkHcBkKcAkAfBkDcBkGfAcAkCfAgBfDgCeCcDfJcBkFcDdFhEdEhBdAiLfAcA' +
+    'kAfOoCkAoBkEcBoAkRfBkBcBkGcBfFkBfCcBfEcEfBcAkFfBkCcBhCdEhCdChDdAiEdChCdAcAkIfAoFkAoDkBfBkBoCkEcFkGfAkBfBkCcAkGcBfBcAbBfA' +
+    'cBeAfKcBfAkEfBkDbAcBhHdAhBdDhAdCiEdFmAcAkEoCkAfAoNkBoDkBcAfBoAcDfAkJfBkFfAcAkBfCcBfCgCfDgEfCkDfDkAfBkDcBdBhEdBhBdChAdDiC' +
+    'dEiAmBpAcAoIfAoDkAoLfAoFfAcBfAkHcCfBcAkFfAkBfAkGbAfBkBfCgEfAbAkFfBkIcBhBdFhBdAhAdBhDdDhBdBiBmApBcAoIkBoBfBoQcCfEoAkCfAcC' +
+    'kHfAkBfBkAfBkFfGgBfCbAkFfAkDfBkEcBhHdAhAdAhAdBhDdGiCpCcAfDoLkAfCcAoAfBoBcDfAcBfAkGfBkOfAkEfAcAkFcAfHbAkEfBkBfAkIcBdBhEdB' +
+    'hAdAhAdBhDdEiEpCcBoQfBoBfAcFfCoFkFfAkUcAkFfBeAfCbAfEkAfBkEfAkHcAdUiHpBcAoBfBoKfAoCcDfBkAfAoHkAoCkFfAkNfBkEfAkEfIkCcAfAkC' +
+    'fBkKdRiKpBcDoAkAfFoAfAkAoAcEfCoPkKfBkJfBkCfBkFfEkDfBkNcAkBjAdNhBiMpAcAfCcCoBfAkAfAoBcCfCoJfAoHkOcBkNfAkFfAbAfBkDcAkBfAkA' +
+    'cKfBkAjBhOiMpAcAoDkAcBoEcBkAoNkAcCfAkGfBcBfAcAfBkBcAfBcKkAfAkBfAkFbAfBkEfAkRjBdAhLiOpAcAoEkAcGkAoOcAoMkEfAkTfAcAkFfCkCcA' +
+    'kBfAkAfCkLjBdAhDiWdAoIfCkAoDkAoJkAcAoLkBoAkDcAkNfCkAfAkBcAfCkBfDkCcAkBfAkPjBdBhAdBiWdAoTfCoDfBoMkBfAkWfAkBcAkCfAkCfBkJfA' +
+    'kDoAkGjCdAhAdAiDhAiRdBfAoWfAkAfAkAoKkEfAkDoAkEoBkHfAkEcAkEfAkJfAkFfAkHjBkBdAiChEiPdBfAoUkAcAoDfAoGkBoAkBfCkWfAkIfAkDfAkB' +
+    'fAkVdAhJiMdBmAoBfDoIfAkAfAkAfBkAoJkAfCkJcAkTfAkBfAkFfBcAfBkAfBkAcAkEfBkHcEkBdDhIiIdBmBoIkAfAoKkAoLkAfCkJcAfBcAfAkHfBkBfA' +
+    'kBfAkGfAcBfBkEfAkBfAkGfCcCkCfAkAfAdAhDdChHiDdCjBoJkAoLkBoHkGcAfAcAoAkGcAfDcBkGfAkCcAkEfBbAcBfCkEfAkBfAkBcEkDfGdAhCdCcBdF' +
+    'hFmBdAjAkCoGkAoDkAoBkAoFfEkIcAoCkNcEkBfAkCcAfAkEfAcBbAcBfCkDcAfAkCfAkFfKdCcBfBcDfBdAhIdAkFoCkBoSkCfDkAoBkJfAkKfAkCfAcAkC' +
+    'fDbAcAbAfAbAfEkEfBkEfAcBfRcAfAcAfAcCdIkFoAkDfAkAoAkBoKkDfAkBoBkAoBkSfBkFfAkEfAkAfAbAcBfDcAfDkEfBkBfebDcAfAkXoBcAkAcAkAfA' +
+    'cAkMfAoAkOfAkDcAkEfDcBfEcCfAkGcCfCcAfAcAbAfRbBfIkAmBkAfCkDfAcCfAcGkBfAkAcBoAkHfCkHfBkGfAkBfAkDcAkHfAcDfFcCfDcBfAcAfBbBfH' +
+    'bBfKbCfHkFoAkAfAkffCkKfBkCfCkCcAkHfBbAcBfIbAcBbAfAbBfGbAfEbBfLbCfFkIfAoAkGcAfAcAkYfBcAkEfAkEfCkDfAkIgBcBbAfIeAcAbAcAbCfK' +
+    'bAfEbAfBbAfEbCfFkHfBkJfCkZcCkEfAkBfAkEcAfAcBkGfBgBcAbAfFeAfBeBcBeAbAcBbAfMbBfEcAbAfBbBfEcAkVfCkVcAkEcAfAkBfBkEfBkEcCkAfD' +
+    'cBgBbAcAfAeCfBeAcBeAcAfBeBbAcCbBfLcAbBfFbAcAfDcAkFcAkPfCkPcAkFcAkBfEkDcDkIcBbAfAbAcCgAeCgBfDcAbAcAfEeCbAcEfIbAfEbBfGcBfB' +
+    'kCfAkAfAkDcAkJfAcBkJcAkFfAkDfDkFcCkNcAbAcCbAeCcBeCfAeBfJeCbBcEfCbBfJbAfAcDkBfAkDfAcAfEkFfAkKfAkFfGkHfAcBkGfAkAfBkEfAbBcB' +
+    'bAcAbAeCgBfAgAcBeDfBcCfGeCbCcCbCfHkJcAfAcCkIfFkAfQkGfEkPfAkBfAbAcDbBeDgBfGcCfAcBfBcAfIeCbBcBbAcCbAfBkRfAcFfAkIfCkJfAkBfE' +
+    'cCkSfAcGbBeDgCfLcCfBcAfIeEbCcDbBfAkBfAkLcAfAknfAkHfCkBfDbBcDbBeDgGfLcAfGcAfGeCcCbAcAbAcEbCfAkIcBkofAcAkBfBkEfAbBcFbCeDgI' +
+    'fCeBfMbBfJeAfAcAfCcBbCcFbAcBbAkCfBbAkhfAkHcBkBbCcAbBcGbBcAeFfCgEeBfRcAbAfHbAfKcAbDcIbAfAcAkPfAkIfEkIfCcJbCcCfKcAfAeCfccA' +
+    'fMcAbAfAcFbBcCbAcIbEcCfBcDfGcAbDcJbAcBbCcFbAcAftcAfMbAfGcBfFbIcabIfMbAf/fUbafWbBf3cAflbBfkbAcAfjcAf4bAcAfmbAfa';
+  const SHARD = {
+    watch: { x: 80, y: 43, r: 15 },
+    // 床に散らばったかけら（遊ぶ画面の宝と同じ絵）。時計から落ちたかけらが順に着いて、着いた宝がきらりと光る
+    floor: [[64, 122], [95, 114], [108, 131], [78, 136], [117, 104], [48, 140]],
+    fall: 2.4,   // 1 つのかけらが時計の下から床に着くまでの秒
+    // 床の石の時計（目盛りの輪。楕円）。探検家の箱の中には描かない
+    dial: { cx: 68, cy: 129, rx: 58, ry: 17 }, ham: [24, 68, 61, 133],
+  };
+  function shardBg() {
+    return baked('shard', W, 150, (g) => {
+      const map = unrle(SHARD_ART, W * 150);
+      for (let y = 0; y < 150; y++) for (let x = 0; x < W; x++) { const c = map[y * W + x]; if (c >= 0) px(g, x, y, SHARD_PAL[c]); }
+    });
+  }
+  // 塗った円（光の輪用）
+  function disc(g, cx, cy, r, c) { for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(r * r - j * j)); rect(g, cx - w, cy + j, 2 * w + 1, 1, c); } }
+  function pageShard(g, t) {
+    g.drawImage(shardBg(), 0, 0);
+    const S = SHARD, { x, y, r } = S.watch, M = METAL.gold, D = S.dial, [hx0, hy0, hx1, hy1] = S.ham;
+    // 床の時計の目盛り（12 本。12・3・6・9 は長く）
+    for (let n = 0; n < 12; n++) {
+      const a = (n / 12) * 2 * Math.PI, sx = Math.sin(a), cy = -Math.cos(a), k = n % 3 ? 0.9 : 0.84;
+      const x0 = D.cx + D.rx * sx, y0 = D.cy + D.ry * cy, x1 = D.cx + D.rx * k * sx, y1 = D.cy + D.ry * k * cy;
+      if (x0 >= hx0 && x0 <= hx1 && y0 >= hy0 && y0 <= hy1) continue;
+      line(g, x0, y0, x1, y1, '#3a4466');
+    }
+    // 光の輪（なめらかな 2 段）と、光の筋（8 本、ゆっくり回る）、時計
+    disc(g, x, y, r + 11, '#8b9bb4'); disc(g, x, y, r + 6, '#c0cbdc');
+    for (let i = 0; i < 8; i++) {
+      const a = Math.floor(t * 3) / 3 * 0.35 + (i * Math.PI) / 4, r0 = r + 3, r1 = r0 + 11;
+      line(g, x + r0 * Math.cos(a), y + r0 * Math.sin(a), x + r1 * Math.cos(a), y + r1 * Math.sin(a), i % 2 ? M[1] : M[0]);
+    }
+    bigWatch(g, x, y, r, t, 'gold');
+    // かけら: 時計の下から、床の宝の 1 つへゆるく落ちる（順に。着くとその宝がきらりと光る）
+    const n = S.floor.length, cyc = S.fall * n, u = t % cyc, cur = Math.floor(u / S.fall), ph = (u % S.fall) / S.fall;
+    const [tx, ty] = S.floor[cur], sx = x + (cur % 3 - 1) * 4, sy = y + r + 4;
+    if (ph < 0.85) {
+      const q = ph / 0.85, fx = Math.round(sx + (tx - sx) * q), fy = Math.round(sy + (ty - sy) * q * q);
+      rect(g, fx - 1, fy - 1, 3, 3, '#feae34'); px(g, fx, fy, '#fee761');
+      for (let k = 1; k <= 3; k++) { const b = Math.max(0, q - k * 0.06); px(g, Math.round(sx + (tx - sx) * b), Math.round(sy + (ty - sy) * b * b), k === 1 ? '#fee761' : '#feae34'); }   // うしろに引く光の尾
+    }
+    S.floor.forEach(([fx, fy], i) => {
+      gem(g, fx - 3, fy - 3);
+      const since = i === cur ? (ph - 0.85) * S.fall : i === (cur + n - 1) % n ? (ph + 0.15) * S.fall : -1;   // 着いてからの秒
+      if (since >= 0 && since < 0.9) { const d = since < 0.45 ? 5 : 4; px(g, fx, fy - d, '#ffffff'); px(g, fx, fy + d, '#ffffff'); px(g, fx - d, fy, '#ffffff'); px(g, fx + d, fy, '#ffffff'); }
+    });
+  }
+
   // ==== 章の変わり目: 探検家が石の階段をのぼり、上の戸口から金の光がさす。下に「2かいへ」 ====
   // 絵は、agy で生成した手本（dev/hero/reference-climb.jpg。結末の手本と 1 枚めの絵を参照に渡して、同じ画風・同じ探検家に）を
   // tools/pixelize.py に通したもの（sh dev/hero/climb.sh → out/climb.js を貼る）。石は結末と同じ青みの灰。
@@ -3807,7 +4086,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   }
 
   // ==== おはなしの画面: 上に絵、下に文（1 字ずつ）、枚数の点、めくれる印、右上に「とばす」 ====
-  const ART = { ruin: pageRuin, clock: pageClock, hero: pageHero, tower: pageTower };
+  const ART = { ruin: pageRuin, clock: pageClock, shard: pageShard, hero: pageHero, tower: pageTower };
   const pages = () => Game.text.ja.story.pages;
   const chars = (p) => p.lines.reduce((n, s) => n + [...s].length, 0);
   // 場面の音（その枚が出てからの秒, 出来事）。秒をまたいだときに 1 度だけ
@@ -3817,6 +4096,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       .concat(CLOCK.gems.map((p) => [CLOCK.start + (p - 1) * CLOCK.step + 0.02, { type: 'take' }]))
       .concat([0, 1, 2].map((i) => [CLOCK.start + 12 * CLOCK.step + i * 0.12, { type: 'gem', i: i * 2 }])),
     hero: [0, 1, 2].map((i) => [0.3 + i * 0.18, { type: 'gem', i: i * 2 + 1 }]),
+    shard: [0, 1, 2].map((i) => [2.4 * (i + 0.85), { type: 'gem', i: i * 2 + 2 }]),   // 落ちたかけらが床の宝に着くのに合わせて（SHARD.fall）
     tower: [[0.4, { type: 'clear' }]],
   };
   function skipBtn() { return Object.assign({ id: 'skip', label: lt('story.skip') }, Game.config.layout.story.skip); }
@@ -3866,14 +4146,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     time: 0, lastStep: null, scene: 'title', story: null, climb: null, ending: null, seen: null, intro: null, demo: false, howto: null, tip: null, introSeen: null, introQ: [], rec: null, saved: null, settings: null, confirm: null, endInfo: null,
     run: null, vis: null, vHand: [], queue: [], wait: 0, busy: false, panel: false,
     hold: null, press: null, mode: 'play', msg: null, msgC: null, msgT: 0, manual: false, copyMsg: null,
-    fx: null, audio: null, haptics: null,
+    fx: null, audio: null, haptics: null, growShow: null, introT: 0,
   };
   Game.app = app;
 
   // ランを始める（新しく / 保存から）
   function begin(run, ev) {
     app.run = run; app.scene = 'game'; app.climb = null; app.ending = null; app.confirm = null; app.saved = null; app.endInfo = null; app.intro = null; app.demo = false; app.tip = null; app.introSeen = new Set(); app.introQ = [];
-    app.mode = 'play'; app.hold = null; app.press = null; app.queue = []; app.wait = 0; app.copyMsg = null; app.msg = null;
+    app.mode = 'play'; app.hold = null; app.press = null; app.queue = []; app.wait = 0; app.copyMsg = null; app.msg = null; app.growShow = null;
     app.fx.clear();
     persist();
     sync();
@@ -3955,9 +4235,19 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (app.introSeen.has(id)) return false;
     app.introSeen.add(id);
     const k = Game.text.ja.intro.pages.findIndex((p) => p.id === id);
-    if (app.intro == null) app.intro = k; else app.introQ.push(k);
+    if (app.intro == null) { app.intro = k; app.introT = 0; } else app.introQ.push(k);
     return true;
   }
+  // レベル1 から: たね・おおぐち・みがく・札選び・店の説明の札。はじめて画面に出たときに 1 度だけ（見たら hoppe-clock.seen の tips に card_<id>）
+  const CARD_KINDS = ['seed', 'gulp', 'shine'];
+  function showCard(id) {
+    if (!app.run || app.run.level === 0 || app.seen.tips['card_' + id]) return false;
+    app.seen.tips['card_' + id] = true;
+    Game.save.storeSeen(app.seen, cfg);
+    return showIntro(id);
+  }
+  // 札の列（手札に引いた・札選びの候補・店の売り物）の中の、まだ説明していない種類
+  function showKinds(ids) { for (const id of ids) { const k = id && Game.deck.kind(id); if (CARD_KINDS.includes(k)) showCard(k); } }
   // レベル0 で、はじめて起きた出来事に一言（吹き出し）を出し、少し止める。どの一言も、見たら二度と出さない（hoppe-clock.seen の tips）
   function tipOf(e, v, wasAwake) {
     switch (e.type) {
@@ -4001,9 +4291,18 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       case 'full': cue('full'); pop('full', '#c0cbdc'); return P.pick;
       case 'trap': if (e.v != null) { v.cheek.splice(v.cheek.indexOf(e.v), 1); cue('bounce'); pop('drop', '#e43b44', 'M'); return P.trap; } return P.step;
       case 'leap': cue('jump'); pop('leap', '#2ce8f5'); return P.leap;
-      case 'pass': v.cheek = e.cheek.slice(); cue('hour'); pop('grow', '#fee761', 'M'); return P.pass;
+      case 'pass': {
+        v.cheek = e.cheek.slice(); cue('hour'); pop('grow', '#fee761', 'M');
+        // 育った分を数で: ほっぺの箱ごとに「+1」、見出しの合計を 1 ずつ数え上げる（1 つごとに小さな音）
+        const gr = RM.grown([e], cfg);
+        if (!gr) return P.pass;
+        app.growShow = Object.assign({ t: 0 }, gr);
+        const n = gr.to - gr.from;
+        for (let k = 0; k < n; k++) app.audio.on({ type: 'gem', i: k, delay: 0.05 + ((k + 1) * P.growCount) / (n + 1) });
+        return Math.max(P.pass, P.growCount);
+      }
       case 'bank': {
-        v.banked = e.banked; v.cheek = [];
+        v.banked = e.banked; v.cheek = []; app.growShow = null;
         // 持ち帰った宝の数だけ「ごほうび」を数える（だんだん高く。8 つまで）。振動は最初の 1 つだけ
         const n = Math.max(1, Math.min(8, e.got));
         cue('gem', { i: 0 });
@@ -4011,11 +4310,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         if (e.got) app.fx.pop(lt('pop.bank') + ' +' + e.got, '#fee761', 67, 78, 'M');
         return P.bank;
       }
-      case 'door': v.cheek = []; v.done = true; cue('door'); pop('door', '#ead4aa', 'M'); return P.door;
+      case 'door': v.cheek = []; v.done = true; app.growShow = null; cue('door'); pop('door', '#ead4aa', 'M'); return P.door;
       case 'seed': v.sq[e.pos] = 'gem'; cue('put'); pop('seed', '#63c74d', 'S', Game.dial.pts().out[e.pos]); return P.seed;
       case 'shine': v.cheek = e.cheek.slice(); cue('gem', { i: 2 }); pop('shine', '#fee761'); return P.seed;
       case 'flush': app.vHand = []; cue('flush'); pop('flush', '#c0cbdc', 'S', { x: 67, y: 198 }); return P.flush;
-      case 'draw': app.vHand = app.run.deck.hand.slice(); return P.draw;
+      case 'draw': app.vHand = app.run.deck.hand.slice(); showKinds(e.ids); return P.draw;
+      case 'offer': showCard('pick'); showKinds(e.offer); return 0;
+      case 'shop': showCard('shop'); showKinds(e.offer); return 0;
       case 'roomEnd': if (e.met) { say(lt('room.met')); cue('clear'); } return P.roomEnd;
       case 'room':
         sync(); cue('room');
@@ -4025,6 +4326,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         // （育つの札は、部屋 1 のうちに 12 を通って育ったら、そのときに出している）
         if (app.run.level === 0 && app.run.phase === 'play' && !e.resume && ROOM_PAGE[e.no]) showIntro(ROOM_PAGE[e.no]);
         app.demo = app.run.level === 0 && !app.seen.finger;
+        if (app.run.phase === 'play') showKinds(app.run.deck.hand);   // 部屋の始めの手札
         return P.room;
       case 'over': cue('over'); return 0;
       case 'win':   // レベル1 から: 結果の前に、ときの たからが評価の懐中時計になる絵
@@ -4051,6 +4353,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (app.msgT > 0) { app.msgT -= dt; if (app.msgT <= 0) app.msg = null; }
     if (app.scene === 'title') { app.fx.update(dt); return; }
     if (app.tip) { app.tip.left -= dt; if (app.tip.left <= 0) app.tip = null; }
+    if (app.intro != null && !app.busy) app.introT += dt;
+    if (app.growShow) { app.growShow.t += dt; if (app.growShow.t >= cfg.play.growPlus) app.growShow = null; }
     app.wait -= dt;
     while (app.wait <= 0 && app.queue.length) app.wait += show(app.queue.shift());
     if (!app.queue.length && app.wait <= 0 && app.busy) {
@@ -4145,7 +4449,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     if (!b || b.id !== id || b.off) return;
     const run = app.run;
     let ev = [];
-    if (id === 'introOk') { app.intro = app.introQ.length ? app.introQ.shift() : null; cue('put', { n: 3 }); return; }
+    if (id === 'introOk') { app.intro = app.introQ.length ? app.introQ.shift() : null; app.introT = 0; cue('put', { n: 3 }); return; }
     if (id === 'leave') ev = RN.leave(run, cfg);
     else if (id === 'stay') ev = RN.stay(run);
     else if (id.startsWith('pick')) ev = RN.pick(run, +id.slice(4), cfg);
@@ -4175,7 +4479,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const list = (ids) => { const s = R().sort(ids), out = []; s.forEach((id, k) => { if (k && s[k - 1] === id) out[out.length - 1].n++; else out.push({ id, n: 1 }); }); return out.map((o) => nm(o.id) + (o.n > 1 ? '×' + o.n : '')).join(' '); };
     const res = run.phase === 'win' ? lt('end.win') + ' ' + lt('end.rank.' + Game.run.rank(run)) : lt('end.over') + ' ' + lt('end.reach', { c: run.ch + 1, r: run.no + 1 });
     const L = [lt('log.head', { l: run.level, e: run.easy ? lt('log.easy') : '', res, s: run.score, seed: run.seed })];
-    L.push(lt('log.rooms') + ': ' + run.hist.map((h) => `${h.ch + 1}-${h.no + 1} ${h.banked}/${h.quota}`).join('  '));
+    L.push(lt('log.rooms') + ': ' + run.hist.map((h) => lt('log.room', { c: h.ch + 1, r: h.no + 1, b: h.banked, q: h.quota, g: h.grew || 0, t: h.lostTrap || 0, d: h.lostDoor || 0 })).join('  '));
     L.push(lt('log.start') + ': ' + list(run.deck0));
     let shopCh = -1, acts = [];
     const flush = () => { if (acts.length) L.push(lt('log.shop', { c: shopCh + 1 }) + ': ' + acts.join(', ')); acts = []; };
