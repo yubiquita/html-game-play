@@ -2223,14 +2223,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       lane: { name: 'レーン', desc: ['', 'おくと てまえに うごける。 とおせんぼが でる', 'とおせんぼが ふえる', 'とおせんぼが いれかわる'] },
       trap: { name: 'わな', desc: ['', 'ながい わなが でる', 'つららいしが でる。とぶと あたる', 'わなが ふえる', 'わなが もっと ふえる', 'ななめや でこぼこの わなが でる'] },
       loot: { name: 'おたから', desc: ['', 'ほうせきが でる。わなも ふえる', 'おおきな たからが でる。わなも ふえる', 'とおせんぼの そばに たからが ならぶ', 'おうごんの ぞうが でる。わなも ふえる'] },
-      greed: { name: 'よくばり', desc: 'レベルアップが はやくなる。 ほっぺが おもくて ジャンプが ひくくなる' },
+      greed: { name: 'よくばり', desc: 'レベルアップが はやい。 ほっぺが おもく ジャンプが ひくい' },
     },
     perks: {
       lives: { name: 'のこりの いのち', desc: ['', 'しんでも 1かい つづく', 'しんでも 2かい つづく', 'しんでも 3かい つづく', 'しんでも 4かい つづく', 'しんでも 5かい つづく'] },
       rockWarn: { name: 'らくせきの よこく', desc: ['', 'かげが すこし はやく でる', 'かげが もっと はやく でる', 'おちる ばしょに あかい しるし', 'かげが とても はやく でる'] },
       preview: { name: 'さきみ', desc: ['', 'くるものが すこし まえに みえる', 'くるものが もっと まえに みえる'] },
-      swap: { name: 'とおせんぼ よこく', desc: ['', 'はやめに いれかわる', 'もっと はやめに いれかわる', 'とても はやめに いれかわる'] },
-      jump: { name: 'ジャンプの ゆとり', desc: ['', 'わなに すこし あたりにくい', 'わなに もっと あたりにくい', 'わなに とても あたりにくい', 'わなに ずっと あたりにくい', 'わなに ほとんど あたらない'] },
+      swap: { name: 'とおせんぼよこく', desc: ['', 'はやめに いれかわる', 'もっと はやめに いれかわる', 'とても はやめに いれかわる'] },
+      jump: { name: 'ジャンプゆとり', desc: ['', 'わなに すこし あたりにくい', 'わなに もっと あたりにくい', 'わなに とても あたりにくい', 'わなに ずっと あたりにくい', 'わなに ほとんど あたらない'] },
       map: { name: 'いせきの ちず', desc: ['', 'レベルアップが すこし はやい', 'レベルアップが もっと はやい'] },
       calm: { name: 'おちついて', desc: ['', 'いちばん はやい ときが すこし おそい', 'いちばん はやい ときが もっと おそい', 'いちばん はやい ときが とても おそい'] },
       magnet: { name: 'じしゃく', desc: ['', 'たからを ひろいやすい', 'となりの レーンの たからも すいよせる'] },
@@ -2242,7 +2242,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       move: { name: 'まえうしろ', desc: 'さいしょから うごける' },
       lane: { name: 'レーン', desc: 'さいしょから うごける' },
     },
-    speedStart: { name: 'さいしょの はやさ', desc: 'さいしょから はやく はしる', locked: 'ランで はやさを さいだいに すると つかえる', same: 'もう この はやさ。えらんでも かわらない', samePop: 'そのまま' },
+    speedStart: { name: 'さいしょの はやさ', desc: 'さいしょから はやく はしる', locked: 'ランで はやさを さいだいに すると つかえる', same: 'もう この はやさ。 えらんでも かわらない', samePop: 'そのまま' },
     ach: {
       firstMove: { name: 'はじめての まえうしろ', desc: 'ランで まえうしろを とる' },
       firstLane: { name: 'はじめての レーン', desc: 'ランで レーンを とる' },
@@ -2299,7 +2299,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       mimic: { title: 'たからばこの まもの!', lines: ['うしろから とびかかる', 'ジャンプで よけよう', '3かい よけると', 'たからを おとす'] },
       next: 'タップで つづける',
     },
-    extra: { go: 'いせきが くずれる! にげろ!', hint: 'もっと じゆうに うごけたら…', left: 'だっしゅつ あと {n}', ok: 'だっしゅつ せいこう', ng: 'だっしゅつ しっぱい' },
+    extra: { go: 'くずれる! にげろ!', hint: 'もっと じゆうに うごけたら…', left: 'だっしゅつ あと {n}', ok: 'だっしゅつ せいこう', ng: 'だっしゅつ しっぱい' },
     ui: {
       reswipe: 'ゆびを はなして もう1かい', tapToStart: 'タップで スタート', tapToCamp: 'タップで キャンプへ', pause: 'ポーズ', skip: 'とばす', story: 'おはなし', go: 'しゅっぱつ',
       chooseOne: 'ひとつ えらんでね', clear: 'クリア!', gameOver: 'ゲームオーバー',
@@ -2316,7 +2316,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       treasure: 'たから {t}', escape: 'だっしゅつ {t}', best: 'いちばん {t}', clear: 'スピードラン クリア!', tapToTitle: 'タップで タイトルへ',
       runTitle: 'ふつうの ラン', fullTitle: 'スピードラン', tr: 'たから', esc: 'だっしゅつ',
     },
-    msg: { ach: 'じっせき: {name}', achMore: 'じっせき: {name} ほか {n}', unlocked: '{list}が つかえる!', unlockedLong: '{list}が つかえるように なった!', and: 'と ' },
+    msg: { ach: 'じっせき: {name}', achMore: 'じっせき: {name} +{n}', unlocked: '{list}が つかえる!', unlockedLong: '{list}が つかえるように なった!', and: 'と ' },
     // 擬音・掛け声（fx.js）
     fx: {
       bump: 'コツッ', near: 'ギリッ', dodge: 'スイッ', gem: 'キラッ', big: 'ザクッ', pup: 'ありがと!', statue: 'ピカーッ', row: 'ぜんぶ!', rock: 'ゴッ', swap: 'ズズッ',
@@ -3152,16 +3152,34 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   };
 
   // ---- 文字 ----
+  // 濁点・半濁点を重ねた字（作るのは 1 回だけ）。濁点は字から 1 列あけて、2 本の短い縦線（行 0〜1、2 列おき）。
+  // 1 列あける相手は、字の行 0〜2 の点（濁点の横と斜め下）。半濁点はくっついてよいが、輪の 4 点と真ん中が字の点と重ならない所まで右へ。
+  // 濁点・半濁点の字は、そのぶん幅が広い（advOf）。2026-12-17、今までは字の右上に重ねていて ば と は が見分けにくかった
+  const markCache = {};
   function glyphRows(ch) {
     const g = F.glyphs[ch];
     if (g) return g;
     const base = F.DAKU[ch] || F.HANDAKU[ch];
     if (!base || !F.glyphs[base]) return null;
-    const rows = F.glyphs[base].map((r) => r + '.');
-    const put = (x, y) => { const r = rows[y].split(''); r[x] = '#'; rows[y] = r.join(''); };
-    if (F.DAKU[ch]) { put(4, 0); put(5, 1); }
-    else { put(4, 0); put(3, 1); put(5, 1); put(4, 2); }
-    return rows;
+    if (markCache[ch]) return markCache[ch];
+    const src = F.glyphs[base], on = (x, y) => (src[y] || '')[x] === '#';
+    let marks;
+    if (F.DAKU[ch]) {
+      let right = -1;
+      for (let y = 0; y <= 2; y++) for (let x = 0; x < src[y].length; x++) if (on(x, y)) right = Math.max(right, x);
+      const x0 = Math.max(4, right + 2); // 右上の角（4 列め）より左には置かない（し の縦線と並んで 3 本の線に見えないように）
+      marks = [[x0, 0], [x0, 1], [x0 + 2, 0], [x0 + 2, 1]];
+    } else {
+      let cx = 4;
+      const ring = (c) => [[c, 0], [c - 1, 1], [c + 1, 1], [c, 2]];
+      // 輪の上と下の点の左に字の点があると、横の線とつながって輪に見えない（ぽ）
+      while ([...ring(cx), [cx, 1], [cx - 1, 0], [cx - 1, 2]].some(([x, y]) => on(x, y))) cx++;
+      marks = ring(cx);
+    }
+    const w = Math.max(src[0].length, ...marks.map(([x]) => x + 1));
+    const rows = src.map((r) => r.padEnd(w, '.').split(''));
+    for (const [x, y] of marks) rows[y][x] = '#';
+    return (markCache[ch] = rows.map((r) => r.join('')));
   }
   const hasGlyph = (ch) => !!glyphRows(ch);
 
@@ -3170,7 +3188,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     const k = ch + color;
     if (glyphCache[k]) return glyphCache[k];
     const rows = glyphRows(ch) || glyphRows('?');
-    const c = mk(6, rows.length), g = c.getContext('2d'); // g j p q y は 8 行（下へ 1 行出る）
+    const c = mk(Math.max(6, rows[0].length), rows.length), g = c.getContext('2d'); // g j p q y は 8 行（下へ 1 行出る）。濁点の字は幅 6 より広いことがある
     g.fillStyle = color;
     for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) if (rows[y][x] === '#') g.fillRect(x, y, 1, 1);
     return (glyphCache[k] = c);
@@ -3181,6 +3199,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   function advOf(ch) {
     if (ch === ' ') return SPACE[(Game.lang && Game.lang.cur) || 'ja'] || F.adv;
     const rows = glyphRows(ch) || glyphRows('?');
+    if (F.DAKU[ch] || F.HANDAKU[ch]) return rows[0].length + 1; // 濁点・半濁点のぶん広い（次の字とのあいだに 1 列）
     return Math.min(rows[0].length, F.w) + 1;
   }
   // 字ごとの x（先頭からのずれ）
@@ -3288,10 +3307,11 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     function charImg(ch, color) {
       const k = ch + color;
       if (charCache[k]) return charCache[k];
-      const line = B.mk(8, 9), fill = B.mk(8, 9);
+      const adv = B.advOf(ch), iw = adv + 2; // 濁点・半濁点の字は幅 6 より広い
+      const line = B.mk(iw, 9), fill = B.mk(iw, 9);
       B.text(line.getContext('2d'), ch, 1, 1, INK, INK);
       B.text(fill.getContext('2d'), ch, 1, 1, color);
-      return (charCache[k] = { line, fill });
+      return (charCache[k] = { line, fill, adv, iw });
     }
 
     // トゲトゲのフキダシ（ドット単位で塗る。縁は墨色）
@@ -3314,13 +3334,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     function pop(word, color, x, y, tier) {
       const T = TIER[tier];
       const chars = [...word].map((ch) => charImg(ch, color));
-      const adv = 6 * T.scale;
-      const w = chars.length * adv + 2 * T.scale, h = 9 * T.scale + (chars.length - 1) * T.slant * T.scale;
+      let at = 0;
+      const pos = chars.map((c) => { const x = at; at += c.adv; return x; }); // 字ごとの x（1 倍のドット）
+      const w = at * T.scale + 2 * T.scale, h = 9 * T.scale + (chars.length - 1) * T.slant * T.scale;
       const V = cfg.view;
       if (mirror) x = V.w - x; // ④エクストラ: 位置だけ左右反転（文字は反転しない）
       const left = Math.max(1, Math.min(V.w - w - 1, Math.round(x - w / 2)));
       const top = Math.max(1, Math.min(V.h - h - 1, Math.round(y - h / 2)));
-      pops.push({ chars, T, x: left, y: top, w, h, t: 0, bg: T.burst ? burst(w + 16, h + 14) : null });
+      pops.push({ chars, pos, T, x: left, y: top, w, h, t: 0, bg: T.burst ? burst(w + 16, h + 14) : null });
       if (pops.length > 8) pops.shift();
     }
 
@@ -3436,9 +3457,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
             if (local < 0) return;
             const sc = T.scale + (local < 0.06 ? 1 : 0);  // ハンコ: 1段大きく出てから落ち着く
             const n = p.chars.length - 1 - i;
-            const cx = p.x + i * 6 * T.scale + ox, cy = p.y + n * T.slant * T.scale + oy;
+            const cx = p.x + p.pos[i] * T.scale + ox, cy = p.y + n * T.slant * T.scale + oy;
             const d = (sc - T.scale) * 4;
-            g.drawImage(c[layer], cx - d, cy - d, 8 * sc, 9 * sc);
+            g.drawImage(c[layer], cx - d, cy - d, c.iw * sc, 9 * sc);
           });
         }
       }
