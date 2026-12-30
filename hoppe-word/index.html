@@ -6,6 +6,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#181425">
 <title>HOPPE WORD</title>
+<!-- ogp -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="html-game">
+<meta property="og:locale" content="ja_JP">
+<meta name="description" content="しりとり × 宝の地図。ハムスターと交代で言葉をつなぎ、自分が言った言葉の最後の音を 1 つずつ並べて、3×3 の宝の名前をそろえる。いくつもの宝が同時に進む言葉を探すのがねらい。「ん」で終わると、そろいかけが消える。むずかしい では音を続けて言わないとそろわない。地図は 3 枚で、地図のない、そのままのしりとりもある。言葉は 9 歳が知っていそうなもので、意味も出る。">
+<meta property="og:title" content="HOPPE WORD">
+<meta property="og:description" content="しりとり × 宝の地図。ハムスターと交代で言葉をつなぎ、自分が言った言葉の最後の音を 1 つずつ並べて、3×3 の宝の名前をそろえる。いくつもの宝が同時に進む言葉を探すのがねらい。「ん」で終わると、そろいかけが消える。むずかしい では音を続けて言わないとそろわない。地図は 3 枚で、地図のない、そのままのしりとりもある。言葉は 9 歳が知っていそうなもので、意味も出る。">
+<meta property="og:url" content="https://yubiquita.github.io/html-game-play/hoppe-word/">
+<meta property="og:image" content="https://yubiquita.github.io/html-game-play/hoppe-word/card.png?v=c73a1b13">
+<meta property="og:image:width" content="780">
+<meta property="og:image:height" content="780">
+<meta property="og:image:alt" content="HOPPE WORD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HOPPE WORD">
+<meta name="twitter:description" content="しりとり × 宝の地図。ハムスターと交代で言葉をつなぎ、自分が言った言葉の最後の音を 1 つずつ並べて、3×3 の宝の名前をそろえる。いくつもの宝が同時に進む言葉を探すのがねらい。「ん」で終わると、そろいかけが消える。むずかしい では音を続けて言わないとそろわない。地図は 3 枚で、地図のない、そのままのしりとりもある。言葉は 9 歳が知っていそうなもので、意味も出る。">
+<meta name="twitter:image" content="https://yubiquita.github.io/html-game-play/hoppe-word/card.png?v=c73a1b13">
+<!-- /ogp -->
 <style>
 html, body { margin: 0; height: 100%; background: #181425; overflow: hidden; }
 body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
@@ -129,6 +146,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 効果音は部品（k: tone / noise / click / knock）の重ね。キーは小さく、宝は大きく（設計書 5）
     audio: {
       enabled: true, volume: 0.5,
+      firstWait: 0.8,   // 最初のひと触りの音は、出口が起きるまで待って鳴らす。待つ秒の上限
       keepAlive: { hz: 40, vol: 0.004 },   // 出力を休ませないための、聞こえない低い音（無音が続くと短い音の頭が欠ける）
       level: { key: 0.55, del: 0.5, say: 1, bad: 1.6, land: 1, got: 1.2, broke: 1, cpu: 0.8, pass: 0.8, toggle: 1 },
       sfx: {
@@ -989,7 +1007,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 <script>
 // Web Audio の合成音。ファイルは使わない。最初に触るまでは鳴らせない（ブラウザの制約）。
 // 音の出口（AudioContext）はページを開いたときに作っておき、最初の操作では「再開」だけをする（作るところから始めると、鳴り出すまでが遅い）。
-// タッチでは、指を離したときに初めて再開が許される。だから main は指を置いたとき・離したときの両方で unlock を呼ぶ
+// タッチでは、指を離したときに初めて再開が許される。だから main は指を置いたとき・離したときの両方で、ページのどこでも unlock を呼ぶ
 // HOPPE CLOCK の audio.js を写したもの（CLOCK は HOPPE BRIDGE から写した。石の rumble は使わないので外した）。部品（unlock / env / tone / noise と、次の部品）:
 //   click  … カチ: ごく短い雑音（帯域通過）＋短い三角波
 //   knock  … コトン・トン: 短い雑音の「叩き」＋木の棒の響き（倍音がきれいに並ばないいくつかの高さ。すぐ消える）
@@ -1000,7 +1018,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
   function create(cfg) {
     let ac = null, master = null, out = null, noiseBuf = null, hidden = false;
-    // 再開が済むまでは鳴らさない（ためておくと、再開したときにまとめて鳴ってしまう）
+    // 再開が済むまでは鳴らさない（最初のひと触りの音だけは waiting に控え、起きたらすぐ鳴らす）
     const enabled = () => cfg.audio.enabled && ac && !hidden && ac.state === 'running';
 
     function init() {
@@ -1024,7 +1042,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
     function unlock() {
       init();
-      return ac && !hidden && ac.state !== 'running' ? ac.resume() : Promise.resolve();
+      return ac && !hidden && ac.state !== 'running' ? ac.resume().then(flush, () => {}) : Promise.resolve();
     }
     init();
 
@@ -1072,10 +1090,13 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     }
 
     const PART = { tone, noise, click, knock };
+    // 起きるのを待つ間に鳴らすはずだった音（最初のひと触り）。起きたらすぐ鳴らす。古くなったものは捨てる
+    let waiting = [];
+    function flush() { const now = performance.now(), l = waiting; waiting = []; if (enabled()) for (const w of l) if (now - w.at < cfg.audio.firstWait * 1000) play(w.name, w.vars); }
     // 効果音 1 つ（config.audio.sfx[name] の部品を順に鳴らす）。vars: 長さ・段・高さなど、その場で変わるもの
     // 音ごとの大きさ（config.audio.level）は、部品の数字とは別に、ここでまとめてかける
     function play(name, vars = {}) {
-      if (!enabled()) return;
+      if (!enabled()) { if (cfg.audio.enabled && ac && !hidden) { waiting.push({ name, vars, at: performance.now() }); if (waiting.length > 4) waiting.shift(); } return; }
       const layers = cfg.audio.sfx[name];
       if (!layers) return;
       out = ac.createGain(); out.gain.value = cfg.audio.level[name] == null ? 1 : cfg.audio.level[name];
@@ -1087,7 +1108,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 場面の曲は 1 つ。変わるときは前の曲を小さくしながら、次の曲を頭から大きくする。
     // 節目の曲（once）は全部を一度に予約し、鳴っている間は場面の曲を下げる。音を消すと曲も止まる（予約をやめる）
     const songs = {};   // 名前 → { g: 大きさの出口, nextT: 次の 8 分音符の時刻, n: 何番めの 8 分音符か, want: 0 か 1 }
-    let musicBus = null, sceneBus = null, current;
+    let musicBus = null, sceneBus = null, current, jing = null, ducked = false;   // jing: 鳴っている節目の曲、ducked: 節目の曲のために sceneBus を下げた
     function voice(type, freq, t, dur, vol, dest) {
       const o = ac.createOscillator(), v = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -1198,6 +1219,9 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
         sg.want = 0; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(0.0001, now, cfg.music.fadeOut / 3);
       }
       if (!name) return;
+      // 節目の曲の途中でも、次の場面の曲をすぐ鳴らす。下げた出口は予約で戻さず、作り直す（つながる音がない間は、予約した戻りが効かず、曲が消えたままになった）
+      if (jing) { const g = jing; jing = null; g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0.0001, now, 0.06); setTimeout(() => g.disconnect(), 500); }
+      if (ducked) { ducked = false; for (const k of Object.keys(songs)) { songs[k].g.disconnect(); delete songs[k]; } sceneBus.disconnect(); sceneBus = ac.createGain(); sceneBus.connect(musicBus); }
       let sg = songs[name];
       if (!sg) {
         const g = ac.createGain(); g.gain.value = 0.0001; g.connect(sceneBus);
@@ -1205,17 +1229,16 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
       sg.want = 1; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(1, now, cfg.music.fadeIn / 3);
     }
-    // 節目の短い曲を 1 回（場面の曲は下げて、終わったらゆっくり戻す）
+    // 節目の短い曲を 1 回（場面の曲は下げる。次に場面の曲を鳴らすときは music が出口を作り直す。場面の曲を流したままでは呼ばない: 下がったまま戻らない）
     function jingle(name) {
       if (!enabled()) return;
       buses();
       const S = Game.music.SONGS[name], now = ac.currentTime + 0.05 + ((cfg.music.jingleLate || {})[name] || 0), sd = 60 / S.tempo / 2, len = Game.music.length(S);
-      const g = ac.createGain(); g.gain.value = cfg.music.jingle; g.connect(musicBus);
+      const g = ac.createGain(); g.gain.value = cfg.music.jingle; g.connect(musicBus); jing = g;
       for (let n = 0; n < S.leadP.length; n++) songStep(S, n, now + n * sd, g);
-      setTimeout(() => g.disconnect(), (len + 3) * 1000);
-      const G = sceneBus.gain;
+      setTimeout(() => { g.disconnect(); if (jing === g) jing = null; }, (len + 3) * 1000);
+      const G = sceneBus.gain; ducked = true;
       G.cancelScheduledValues(now); G.setValueAtTime(Math.max(0.0001, G.value), now); G.linearRampToValueAtTime(0.0001, now + 0.2);
-      G.setValueAtTime(0.0001, now + len + 0.5); G.linearRampToValueAtTime(1, now + len + 0.5 + cfg.music.fadeIn);
     }
     // 毎コマ: 場面の曲を少し先まで予約する
     function tick() {
@@ -1231,7 +1254,6 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
 
     // 出来事 → 効果音（main の sfx(e) から）
     function on(e) {
-      if (!enabled()) return;
       switch (e.type) {
         case 'key': play('key'); break;
         case 'del': play('del'); break;
@@ -2660,7 +2682,6 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   let downOn = null;
   const hit = (x, y) => R().buttons(app).find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
   function onInput(e) {
-    if (e.type === 'down' || e.type === 'up') audio.unlock();   // 音はさわってから（タッチでは離したときに許される）
     if (e.type === 'down') { downOn = hit(e.x, e.y); app.pressed = downOn && downOn.id; }
     else if (e.type === 'up') { const b = hit(e.x, e.y); if (b && downOn && b.id === downOn.id) press(b.id); downOn = null; app.pressed = null; }
     else if (e.type === 'cancel') { downOn = null; app.pressed = null; }
@@ -2721,6 +2742,8 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     app.seen = Game.save.loadSeen();
     R().init(document.getElementById('c'));
     Game.input.create(document.getElementById('c'), onInput);
+    // 音の再開。タッチは指を離したときに初めて許されるので、置いたとき・離したときの両方で、ページのどこでも試す（BRIDGE・CLOCK・WALK と同じ）
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (!audio.running()) audio.unlock(); }, true);
     // 隠れたときに続きを保存する（R14）
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveSlot(); audio.setHidden(document.hidden); haptics.setHidden(document.hidden); wake(); });
     addEventListener('pagehide', () => saveSlot());
@@ -2751,5 +2774,5 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
   boot();
 })();
 </script>
-</body>
+<!-- sw --><script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register("../sw.js").catch(function () {}); });</script><!-- /sw --></body>
 </html>
