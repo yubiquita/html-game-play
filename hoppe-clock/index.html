@@ -1821,7 +1821,7 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 場面の曲は 1 つ。変わるときは前の曲を小さくしながら、次の曲を頭から大きくする。
     // 節目の曲（once）は全部を一度に予約し、鳴っている間は場面の曲を下げる。音を消すと曲も止まる（予約をやめる）
     const songs = {};   // 名前 → { g: 大きさの出口, nextT: 次の 8 分音符の時刻, n: 何番めの 8 分音符か, want: 0 か 1 }
-    let musicBus = null, sceneBus = null, current;
+    let musicBus = null, sceneBus = null, current, jing = null, ducked = false;   // jing: 鳴っている節目の曲の出口、ducked: 節目の曲のために sceneBus を下げたか
     function voice(type, freq, t, dur, vol, dest) {
       const o = ac.createOscillator(), v = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -1925,13 +1925,22 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
     // 場面の曲を決める（毎コマ呼んでよい。null は止める）
     function music(name) {
       if (!ac || name === current) return;
-      buses(); current = name;
-      const now = ac.currentTime;
+      buses();
+      const now = ac.currentTime, silent = !current;
+      current = name;
       for (const [nm, sg] of Object.entries(songs)) {
         if (nm === name) continue;
         sg.want = 0; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(0.0001, now, cfg.music.fadeOut / 3);
       }
       if (!name) return;
+      // 曲のない場面（おしまい・クリアの結果）から次の曲へ: 節目の曲が残っていれば小さくして止め、下げた出口は作り直す。
+      // つながる音がない間は、jingle の「1 へ戻す」予約が実行されず、下がったままになるため（tests/audio.mjs で確かめる）
+      if (silent && ducked) {
+        ducked = false;
+        if (jing) { const g = jing; jing = null; g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0.0001, now, 0.06); setTimeout(() => g.disconnect(), 500); }
+        for (const k of Object.keys(songs)) { songs[k].g.disconnect(); delete songs[k]; }
+        sceneBus.disconnect(); sceneBus = ac.createGain(); sceneBus.connect(musicBus);
+      }
       let sg = songs[name];
       if (!sg) {
         const g = ac.createGain(); g.gain.value = 0.0001; g.connect(sceneBus);
@@ -1939,14 +1948,14 @@ canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelate
       }
       sg.want = 1; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(1, now, cfg.music.fadeIn / 3);
     }
-    // 節目の短い曲を 1 回（場面の曲は下げて、終わったらゆっくり戻す）
+    // 節目の短い曲を 1 回（場面の曲は下げて、終わったらゆっくり戻す。「2かいへ」は場面の曲が鳴ったままなので、この予約で戻る）
     function jingle(name) {
       if (!enabled()) return;
       buses();
       const S = Game.music.SONGS[name], now = ac.currentTime + 0.05 + ((cfg.music.jingleLate || {})[name] || 0), sd = 60 / S.tempo / 2, len = Game.music.length(S);
-      const g = ac.createGain(); g.gain.value = cfg.music.jingle; g.connect(musicBus);
+      const g = ac.createGain(); g.gain.value = cfg.music.jingle; g.connect(musicBus); jing = g; ducked = true;
       for (let n = 0; n < S.leadP.length; n++) songStep(S, n, now + n * sd, g);
-      setTimeout(() => g.disconnect(), (len + 3) * 1000);
+      setTimeout(() => { g.disconnect(); if (jing === g) jing = null; }, (len + 3) * 1000);
       const G = sceneBus.gain;
       G.cancelScheduledValues(now); G.setValueAtTime(Math.max(0.0001, G.value), now); G.linearRampToValueAtTime(0.0001, now + 0.2);
       G.setValueAtTime(0.0001, now + len + 0.5); G.linearRampToValueAtTime(1, now + len + 0.5 + cfg.music.fadeIn);
