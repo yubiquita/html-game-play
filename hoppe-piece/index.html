@@ -9,9 +9,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="html-game">
 <meta property="og:locale" content="ja_JP">
-<meta name="description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
+<meta name="description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。2 枚の絵のピースを混ぜて組む遊びや、何の絵か分からないまま始める「おまかせ」もある。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta property="og:title" content="HOPPE PIECE">
-<meta property="og:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
+<meta property="og:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。2 枚の絵のピースを混ぜて組む遊びや、何の絵か分からないまま始める「おまかせ」もある。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta property="og:url" content="https://yubiquita.github.io/html-game-play/hoppe-piece/">
 <meta property="og:image" content="https://yubiquita.github.io/html-game-play/hoppe-piece/card.png?v=6f2d1a6c">
 <meta property="og:image:width" content="780">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="HOPPE PIECE">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="HOPPE PIECE">
-<meta name="twitter:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
+<meta name="twitter:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。2 枚の絵のピースを混ぜて組む遊びや、何の絵か分からないまま始める「おまかせ」もある。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta name="twitter:image" content="https://yubiquita.github.io/html-game-play/hoppe-piece/card.png?v=6f2d1a6c">
 <!-- /ogp -->
 <style>
@@ -49,25 +49,41 @@ button.on { background: #c8551b; color: #fff; }
 #sizes, #more, #sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 480px; margin: 0 auto 12px; }
 #sizes button { min-height: 72px; padding: 6px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; font-size: 22px; line-height: 1.25; }
 #sizes > button > span { display: block; }
-.cut { position: relative; width: min(100%, 24vh); margin: 0 auto 4px; pointer-events: none; }
+.cut { display: block; position: relative; width: min(100%, 24vh); margin: 0 auto 4px; pointer-events: none; }
 .cut img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; }
 .cut svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cut path { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2.4px; vector-effect: non-scaling-stroke; }
 .cut path + path { stroke: #2e2118; stroke-width: 1.1px; }
 #sizes small, #resume small { display: block; font-size: 13px; }
-#end { position: fixed; left: 16px; right: 16px; bottom: 28px; max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#end b { grid-column: 1 / 3; text-align: center; font-size: 26px; }
-#toHang { grid-column: 1 / 3; }
-#end button, #ask button { min-height: 60px; font-size: 18px; }
-#ask { position: fixed; inset: 0; background: rgba(20,12,30,.55); display: grid; place-items: center; }
-#ask > div { width: min(300px, 80vw); background: #d8c6a4; border-radius: 18px; padding: 20px; display: grid; gap: 12px; text-align: center; }
-#more { grid-template-columns: 1fr; }
+#end { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#end b { grid-column: 1 / -1; text-align: center; font-size: 26px; line-height: 1.3; }
+#endName { grid-column: 1 / -1; text-align: center; font-size: 15px; font-weight: 700; margin-top: -6px; }
+#endName:empty { display: none; }
+#mixBar { position: sticky; top: -8px; z-index: 1; max-width: 480px; margin: 0 auto 12px; box-sizing: border-box; padding: 8px 8px 8px 14px; display: flex; gap: 10px; align-items: center; background: #c8551b; color: #fff; border-radius: 14px; font-weight: 700; box-shadow: 0 3px 8px rgba(40,24,10,.35); }
+#mixText { flex: 1; } #mixText span, #mixText small { display: block; }
+#mixStop { color: #2e2118; }
+#pics .sel { box-shadow: 0 0 0 4px #c8551b; }
+#sheet #mixGo { margin-top: 12px; }
+#mixGo { width: 100%; max-width: 480px; min-height: 52px; font-size: 18px; }
+#sizes .cuts { display: flex; gap: 4px; justify-content: center; width: 100%; }
+#autoK { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 480px; margin: 12px auto 0; }
+.cut.q img { visibility: hidden; }
+.cut.q { background: #7d654a; border-radius: 8px; }
+.cut.q::after { content: '？'; position: absolute; inset: 0; display: grid; place-items: center; font-size: min(64px, 14vw); color: #fff6e2; text-shadow: 0 0 6px #2e2118, 0 0 6px #2e2118; }
+#askText span { display: block; }
+#askText small { display: block; font-size: 14px; }
+#end button, #ask button, #tell button { min-height: 60px; font-size: 18px; }
+#end button { padding: 0 4px; font-size: 16px; }
+#ask, #tell { position: fixed; inset: 0; background: rgba(20,12,30,.55); display: grid; place-items: center; }
+#ask > div, #tell > div { width: min(300px, 80vw); background: #d8c6a4; border-radius: 18px; padding: 20px; display: grid; gap: 12px; text-align: center; }
+#more { grid-template-columns: 1fr 1fr; }
+#more #resume { grid-column: 1 / 3; }
 #resume { min-height: 64px; font-size: 18px; line-height: 1.3; }
 #sets { margin-top: 28px; }
 #full { grid-column: 1 / 3; }
 #sets button { background: #b89d74; }
 #sets button.on { background: #fff6e2; color: inherit; }
-#toWall { min-height: 52px; font-size: 18px; }
+#toWall, #toAuto { min-height: 52px; font-size: 18px; }
 #wall { position: fixed; inset: 0; overflow: hidden; background: #7d654a; }
 #wallBar { position: absolute; inset: 0 0 auto 0; height: 48px; padding: 2px 8px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; background: #7d654a; }
 #wallBox { position: absolute; left: 0; right: 0; top: 48px; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; overscroll-behavior: none; }
@@ -103,10 +119,11 @@ button.on { background: #c8551b; color: #fff; }
 <canvas id="c"></canvas><canvas id="top"></canvas>
 <div id="bar"><button id="quit"></button><span id="left"></span><button id="guide"></button><button id="peek"></button></div>
 <button id="edge"></button>
-<div id="end" hidden><b id="endText"></b><button id="toHang" class="on"></button><button id="again"></button><button id="choose"></button></div>
-<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button><button id="toWall"></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button><button id="full" hidden></button></div></div>
-<div id="sheet" hidden><div><b id="sheetText"></b><div id="sizes"></div></div></div>
+<div id="end" hidden><b id="endText"></b><small id="endName"></small><button id="toHang" class="on"></button><button id="again"></button><button id="choose"></button></div>
+<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button><button id="toAuto"></button><button id="toWall"></button></div><div id="mixBar" hidden><div id="mixText"></div><button id="mixStop"></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button><button id="full" hidden></button></div></div>
+<div id="sheet" hidden><div><b id="sheetText"></b><div id="autoK" hidden><button data-k="1"></button><button data-k="2"></button></div><div id="sizes"></div><button id="mixGo"></button></div></div>
 <div id="ask" hidden><div><b id="askText"></b><button id="askGo" class="on"></button><button id="askNew"></button></div></div>
+<div id="tell" hidden><div><b id="tellText"></b><button id="tellYes"></button><button id="tellNo" class="on"></button></div></div>
 <div id="wall" hidden><div id="wallBox"><div id="wallIn"></div></div><b id="wallText"></b><div id="wallTray"><b id="wallAll"></b></div><div id="wallTop"></div><div id="wallCard" hidden><div><div id="wallSizes"></div><div id="wallFrames"></div></div></div><div id="wallBar"><button id="wallBack"></button><button id="wallEdit"></button></div><div id="wallBig" hidden><img alt=""></div></div>
 <script>
 // 数字はここに集める。長さは、とくに書かなければ CSS ピクセル。盤の座標は枠の幅を 1 とする
@@ -122,9 +139,10 @@ button.on { background: #c8551b; color: #fff; }
     sampleSeed: 5,               // ピース数のボタンに見せる切り方の種
   },
   full: { enabled: true, waitMs: 600 },   // 全画面。パズルを始めるときに入り、大きさが決まるまで長くてもこれだけ待つ
-  board: { margin: 0.25 },       // 枠のまわりの仮置きの余白（枠の幅を 1 として）
+  board: { margin: 0.25, step: 1.08 },   // 枠のまわりの仮置きの余白と、2 まい まぜるときの枠から枠まで（枠の幅を 1 として）
   view: {
     pad: 10,                     // はじめの倍率で、枠の左右にあける幅
+    low: 24,                     // 2 枚のとき、下の枠とトレイの間に足す幅（いちばん下の段へ運ぶ指が、トレイの上へ抜けるように）
     cellMax: 90,                 // 1 ピースがこの大きさになる所まで拡大できる
     zoomMin: 1.5,                // それでも、はじめの倍率のこの倍までは拡大できる
   },
@@ -162,6 +180,8 @@ button.on { background: #c8551b; color: #fff; }
       pick: [{ kind: 'noise', f: 1500, q: 1.2, vol: 0.1, dec: 18 }],
       join: [{ kind: 'noise', f: 2600, q: 1.5, vol: 0.3, dec: 14 }, { f: 1180, vol: 0.12, dec: 28 }, { f: 523, note: true, vol: 0.2, dec: 190, at: 12 }],
       frame: [{ kind: 'noise', f: 900, q: 0.8, vol: 0.4, dec: 26 }, { type: 'sine', f: 196, slide: 0.7, vol: 0.4, dec: 90 }, { f: 392, note: true, vol: 0.2, dec: 260, at: 14 }],
+      // 2 まい まぜて、片方の絵ができたとき
+      half: [{ kind: 'noise', f: 900, q: 0.8, vol: 0.4, dec: 26 }, { type: 'sine', f: 196, slide: 0.7, vol: 0.4, dec: 90 }, ...[0, 4, 7, 12].map((k, i) => ({ f: 523 * 2 ** (k / 12), vol: 0.18, dec: 320, at: 120 + i * 110 }))],
       // 完成の短い曲: [半音, 拍, 長さ ms]。上の段は 523Hz、下の段は 131Hz を 0 とする
       done: [
         ...[[0, 0, 400], [4, 1, 400], [7, 2, 400], [12, 3, 700], [9, 5, 400], [12, 6, 400], [14, 7, 400], [16, 8, 800], [14, 10, 400], [12, 11, 400], [7, 12, 500], [12, 14, 1600]].map(([k, b, dec]) => ({ f: 523 * 2 ** (k / 12), vol: 0.18, dec, at: 160 + b * 190 })),
@@ -169,9 +189,9 @@ button.on { background: #c8551b; color: #fff; }
       ],
     },
   },
-  haptics: { enabled: true, minGap: 40, cut: ['join', 'frame', 'done'], pick: [8], join: [14], frame: [24], done: [30, 130, 20, 90, 20, 90, 50] },
+  haptics: { enabled: true, minGap: 40, cut: ['join', 'frame', 'half', 'done'], pick: [8], join: [14], frame: [24], half: [24, 100, 18, 90, 30], done: [30, 130, 20, 90, 20, 90, 50] },
   hint: { ms: 1900, dist: 170, zoomLoops: 2, zoomWait: 2500 },   // 出し方の見本: 1 回の長さ、動く幅。拡大の見本: 出す回数、指を離してから出るまで
-  finish: { revealMs: 1100, outAt: 1000, outMs: 800, menuAt: 2600 },   // 完成: 継ぎ目が消える、帯とトレイが下がり始める・その長さ、ボタンが出る
+  finish: { revealMs: 1100, outAt: 1000, outMs: 800, menuAt: 2600, menuH: 172 },   // 完成: 継ぎ目が消える、帯とトレイが下がり始める・その長さ、ボタンが出る。2 枚のときに、絵の下へあけるボタンの高さ
   wake: { idleMs: 180000, redrawMs: 1500 },   // さわらずにこれだけたったら、画面を消してよい。画面に戻ってから、これだけの間は描き直し続ける
   bar: { h: 48 },
   look: {
@@ -282,27 +302,37 @@ button.on { background: #c8551b; color: #fff; }
 // ピースと塊のルール（設計書 4・5）。DOM に触らない。状態はただのデータ
 // ピース id = 行 × n + 列。塊の x, y は「正しい位置からのずれ」（枠の幅を 1 とする）なので、0, 0 が枠の正しい位置で、
 // 隣同士の塊は、ずれが同じならぴったり合っている
-// s = { n, order: [トレイの並び。全ピース], groups: [{ id, x, y, ids, fixed }]（うしろほど手前）, next, done }
+// 2 まい まぜる（設計書③-2）: 2 枚めの絵のピース id は n² を足した数。枠は上下に並び、枠 j の正しい位置は、ずれ (0, j × step)
+// s = { n, k（絵の枚数）, own: [枠ごとの持ち主の絵。まだなら null], order: [トレイの並び。全ピース],
+//       groups: [{ id, x, y, ids, fixed }]（うしろほど手前）, next, done }
 (function () {
   const Game = (window.Game = window.Game || {});
-  const EPS = 1e-6;
+  const EPS = 1e-6, slotY = (j) => (j ? j * Game.config.board.step : 0);
 
-  function create(n, seed) {
-    const o = { rng: Game.rng.seedFrom(seed) ^ 0x5bd1e995 }, order = [...Array(n * n).keys()];
+  function create(n, seed, k = 1) {
+    const o = { rng: Game.rng.seedFrom(seed) ^ 0x5bd1e995 }, order = [...Array(k * n * n).keys()];
     for (let i = order.length - 1; i > 0; i--) { const j = Game.rng.int(o, i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-    return { n, order, groups: [], next: 1, done: false };
+    return { n, k, own: k === 1 ? [0] : Array(k).fill(null), order, groups: [], next: 1, done: false };
   }
 
   const group = (s, gid) => s.groups.find((g) => g.id === gid);
   const groupOf = (s, id) => s.groups.find((g) => g.ids.includes(id));
-  const isEdge = (n, id) => id < n || id >= n * (n - 1) || id % n === 0 || id % n === n - 1;
+  const picOf = (n, id) => Math.floor(id / (n * n)), local = (n, id) => id % (n * n);
+  const isEdge = (n, at) => { const id = local(n, at); return id < n || id >= n * (n - 1) || id % n === 0 || id % n === n - 1; };
+  // 絵 p がはまれる枠。持ち主が決まっていれば 1 つだけ
+  const slotsOf = (s, p) => (s.own.includes(p) ? [s.own.indexOf(p)] : s.own.flatMap((o, j) => (o === null ? [j] : [])));
+  function give(s, p, j) {   // 枠 j の持ち主を決める。残りが 1 つずつになったら、それも決まる
+    s.own[j] = p;
+    const left = s.own.map((o, i) => i).filter((i) => !s.own.includes(i));
+    if (left.length === 1) s.own[s.own.indexOf(null)] = left[0];
+  }
   // トレイに残っているピース（並びの順）
   function inTray(s, edgeOnly) {
     const out = new Set(s.groups.flatMap((g) => g.ids));
     return s.order.filter((id) => !out.has(id) && (!edgeOnly || isEdge(s.n, id)));
   }
   function neighbors(n, id) {
-    const c = id % n, r = Math.floor(id / n), out = [];
+    const c = id % n, r = Math.floor(local(n, id) / n), out = [];
     if (r > 0) out.push(id - n);
     if (c < n - 1) out.push(id + 1);
     if (r < n - 1) out.push(id + n);
@@ -343,7 +373,7 @@ button.on { background: #c8551b; color: #fff; }
 
   // 塊を x, y に置く。tol: 吸いつく範囲（枠の幅を 1 とする）
   // 枠に固定されるのは、枠の端のピースを含む塊か、もう固定された絵の隣に来た塊だけ。内側のピースだけの塊は、正しい位置に置いても盤に張りつかない
-  // → { snap: 'frame' | 'piece' | null, gid, done,
+  // → { snap: 'frame' | 'piece' | null, gid, done, full（今できあがった絵。なければ null）,
   //     parts: [{ ids, x, y }]（動いて寄った物の、寄る前のずれ）, seams: [[a, b]]（今つながった隣同士。b が -1 は枠の辺） }
   function drop(s, gid, x, y, tol) {
     const g = group(s, gid);
@@ -353,10 +383,12 @@ button.on { background: #c8551b; color: #fff; }
     const before = s.groups.map((o) => ({ ids: o.ids, x: o.x, y: o.y, fixed: o.fixed }));
     const off = (o) => Math.hypot(o.x - g.x, o.y - g.y);
     let snap = null;
+    const pic = picOf(s.n, g.ids[0]), dist = (j) => Math.hypot(g.x, g.y - slotY(j)), spot = () => slotsOf(s, pic).sort((a, b) => dist(a) - dist(b))[0];
+    const fix = (j) => { g.x = 0; g.y = slotY(j); g.fixed = true; if (s.own[j] !== pic) give(s, pic, j); };
     for (;;) {
       const near = touching(s, g);
-      if (!g.fixed && Math.hypot(g.x, g.y) <= tol && (g.ids.some((id) => isEdge(s.n, id)) || near.some((o) => o.fixed))) {
-        g.x = 0; g.y = 0; g.fixed = true; snap = 'frame';
+      if (!g.fixed && dist(spot()) <= tol && (g.ids.some((id) => isEdge(s.n, id)) || near.some((o) => o.fixed))) {
+        fix(spot()); snap = 'frame';
         continue;
       }
       // 近い隣とつなぐ。はじめは持っていたほうが寄り、そのあとは、範囲の中にある隣がこちらへ寄る
@@ -366,13 +398,14 @@ button.on { background: #c8551b; color: #fff; }
       merge(s, g, o);
     }
     // 枠の外で全部つながったら、枠へ寄せて完成
-    if (g.ids.length === s.n * s.n) { g.x = 0; g.y = 0; g.fixed = true; }
+    if (g.ids.length === s.n * s.n && !g.fixed) fix(spot());
     const seams = snap ? joined(s, g, before) : [];
-    if (g.fixed) for (const o of s.groups.filter((v) => v !== g && v.fixed)) merge(s, g, o);
+    if (g.fixed) for (const o of s.groups.filter((v) => v !== g && v.fixed && picOf(s.n, v.ids[0]) === pic)) merge(s, g, o);
     sort(s);
-    s.done = g.fixed && g.ids.length === s.n * s.n;
+    const full = g.fixed && g.ids.length === s.n * s.n ? pic : null;
+    s.done = s.groups.length === s.k && s.groups.every((o) => o.fixed && o.ids.length === s.n * s.n);
     const parts = before.filter((o) => g.ids.includes(o.ids[0]) && (o.x !== g.x || o.y !== g.y)).map(({ ids, x: px, y: py }) => ({ ids, x: px, y: py }));
-    return { snap, gid: g.id, done: s.done, parts, seams };
+    return { snap, gid: g.id, done: s.done, full, parts, seams };
   }
   function joined(s, g, before) {
     const from = new Map(), out = [];
@@ -389,12 +422,13 @@ button.on { background: #c8551b; color: #fff; }
     return Math.min(Math.max((scale / n) * cfg.ratio, cfg.min), cfg.max) / scale;
   }
 
-  Game.board = { create, group, groupOf, inTray, isEdge, neighbors, take, putBack, drop, tolerance };
+  Game.board = { create, slotY, picOf, group, groupOf, inTray, isEdge, neighbors, take, putBack, drop, tolerance };
 })();
 </script>
 <script>
 // 保存と読み込みの検め（設計書 8）。DOM に触らない
 // play.<絵>.<1 辺> = { v, ver（絵の版）, seed, guide, t（しまった時刻）, g: [[x, y, 固定 0|1, [ピース]]] }（うしろほど手前）
+// mix（自分で まぜた 2 枚）・auto（おまかせ）= 上の形に { n, pics: [[絵, 版]], own, seen } を足した物。それぞれ 1 つだけ
 // ピースの形とトレイの並びは seed から決まるので、しまわない。rng・cut・board.create の結果が変わる直しをしたら V を上げる
 (function () {
   const Game = (window.Game = window.Game || {});
@@ -405,18 +439,35 @@ button.on { background: #c8551b; color: #fff; }
     return { v: V, ver, seed, guide: !!guide, t, g: s.groups.map((q) => [q.x, q.y, q.fixed ? 1 : 0, q.ids]) };
   }
   // 形がおかしい・版が違う・完成しているものは null
-  function unpack(d, n, ver) {
-    if (!d || d.v !== V || d.ver !== ver || !Number.isInteger(d.seed) || !Array.isArray(d.g) || !d.g.length) return null;
-    const had = new Set(), s = Game.board.create(n, d.seed), lim = 1 + Game.config.board.margin * 2;
+  const unpack = (d, n, ver) => (d && d.ver === ver ? read(d, n, 1) : null);
+  function read(d, n, k) {
+    if (!d || d.v !== V || !Number.isInteger(d.seed) || !Array.isArray(d.g) || !d.g.length) return null;
+    const had = new Set(), s = Game.board.create(n, d.seed, k), lim = 1 + Game.config.board.margin * 2, all = n * n;
+    if (k > 1) { if (!Array.isArray(d.own)) return null; s.own = [...d.own]; }
     for (const q of d.g) {
-      if (!Array.isArray(q) || !num(q[0], lim) || !num(q[1], lim) || !Array.isArray(q[3]) || !q[3].length) return null;
+      if (!Array.isArray(q) || !num(q[0], lim) || !num(q[1], lim + Game.board.slotY(k - 1)) || !Array.isArray(q[3]) || !q[3].length) return null;
       const fixed = q[2] === 1;
-      if (fixed && (q[0] || q[1])) return null;
-      for (const id of q[3]) { if (!Number.isInteger(id) || id < 0 || id >= n * n || had.has(id)) return null; had.add(id); }
+      const pic = Math.floor(q[3][0] / all), slot = s.own.indexOf(pic);
+      if (fixed && (slot < 0 || q[0] || q[1] !== Game.board.slotY(slot))) return null;
+      for (const id of q[3]) { if (!Number.isInteger(id) || id < 0 || id >= k * all || Math.floor(id / all) !== pic || had.has(id)) return null; had.add(id); }
       s.groups.push({ id: s.next++, x: q[0], y: q[1], ids: [...q[3]], fixed });
     }
-    if (s.groups.some((q) => q.ids.length === n * n)) return null;
+    if (s.groups.some((q) => q.ids.length === all && !q.fixed) || s.groups.filter((q) => q.ids.length === all).length === k) return null;
     return { s, seed: d.seed, guide: !!d.guide, t: +d.t || 0 };
+  }
+
+  // まぜた続き・おまかせの続き。pictures: いまある絵
+  function packSet(s, pics, more) {
+    return { ...pack(s, more), n: s.n, pics: pics.map((p) => [p.id, p.version]), own: s.own, seen: !!more.seen };
+  }
+  function unpackSet(d, pictures) {
+    if (!d || !Game.config.sizes.includes(d.n) || !Array.isArray(d.pics) || d.pics.length < 1 || d.pics.length > 2) return null;
+    const pics = d.pics.map((q) => Array.isArray(q) && pictures.find((p) => p.id === q[0] && p.version === q[1]));
+    if (pics.some((p) => !p) || new Set(pics).size < pics.length) return null;
+    const k = pics.length, own = d.own;
+    if (!Array.isArray(own) || own.length !== k || !(own.every((o) => o === null) || pics.every((p, i) => own.includes(i)))) return null;
+    const r = read(d, d.n, k);
+    return r && { ...r, n: d.n, pics, seen: !!d.seen };
   }
 
   // storage: localStorage など。使えない端末では、開いている間だけ覚えておく
@@ -441,13 +492,16 @@ button.on { background: #c8551b; color: #fff; }
       keep: (pic, n, s, more) => set(name(pic.id, n), pack(s, { ...more, ver: pic.version })),
       wall: (pics) => Game.wall.clean(get('wall'), pics, obj('done')),
       keepWall: (items) => set('wall', { v: 1, items }),
+      playSet: (key, pictures) => unpackSet(get(key), pictures),
+      keepSet: (key, pics, s, more) => set(key, packSet(s, pics, more)),
+      mark: (pic, n) => set('done', { ...obj('done'), [`${pic.id}.${n}`]: true }),   // ★だけ。1 枚ずつの続きは残す
       drop: (pic, n) => set(name(pic.id, n), null),
       isDone: (pic, n) => obj('done')[`${pic.id}.${n}`] === true,
       finish(pic, n) { set('done', { ...obj('done'), [`${pic.id}.${n}`]: true }); set(name(pic.id, n), null); },
     };
   }
 
-  Game.save = { pack, unpack, create };
+  Game.save = { pack, unpack, packSet, unpackSet, create };
 })();
 </script>
 <script>
@@ -523,14 +577,29 @@ button.on { background: #c8551b; color: #fff; }
 })();
 </script>
 <script>
-// 拡大・移動の座標の換算（設計書 2.1）。DOM に触らない。HOPPE CHART の view.js をもとにした
-// v = { x, y, w, h（盤を見せる窓。CSS ピクセル）, s（枠の幅の CSS ピクセル）, cx, cy（窓の真ん中に来る盤の座標） }
+// おまかせ（設計書③-2）: 何の絵か分からないまま始める絵を選ぶ。DOM に触らない
 (function () {
   const Game = (window.Game = window.Game || {});
 
-  function create(x, y, w, h, n, cfg = Game.config) {
-    const base = Math.min(w, h) - cfg.view.pad * 2, all = 1 + cfg.board.margin * 2;
-    return { x, y, w, h, s: base, cx: 0.5, cy: 0.5, base, min: Math.min(base, w / all, h / all), max: Math.max(base * cfg.view.zoomMin, cfg.view.cellMax * n) };
+  // まだ完成していない絵（done(p) が偽）を先に、k 枚。同じ絵は選ばない。random: () → [0, 1)
+  function pick(pictures, done, k, random = Math.random) {
+    const mix = (l) => l.map((p) => [random(), p]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+    return [...mix(pictures.filter((p) => !done(p))), ...mix(pictures.filter((p) => done(p)))].slice(0, k);
+  }
+
+  Game.mystery = { pick };
+})();
+</script>
+<script>
+// 拡大・移動の座標の換算（設計書 2.1）。DOM に触らない。HOPPE CHART の view.js をもとにした
+// v = { x, y, w, h（盤を見せる窓。CSS ピクセル）, s（枠の幅の CSS ピクセル）, tall（盤の縦の長さ。1 枚なら 1）, cx, cy（窓の真ん中に来る盤の座標） }
+(function () {
+  const Game = (window.Game = window.Game || {});
+
+  function create(x, y, w, h, n, k = 1, cfg = Game.config) {
+    const tall = 1 + (k - 1) * cfg.board.step, pad = cfg.view.pad * 2, m = cfg.board.margin * 2, low = k > 1 ? cfg.view.low : 0;
+    const base = Math.min(w - pad, (h - pad - low) / tall);
+    return { x, y, w, h, s: base, tall, cx: 0.5, cy: tall / 2 + low / 2 / base, base, min: Math.min(base, w / (1 + m), h / (tall + m)), max: Math.max(base * cfg.view.zoomMin, cfg.view.cellMax * n) };
   }
   const toScreen = (v, x, y) => [(x - v.cx) * v.s + v.x + v.w / 2, (y - v.cy) * v.s + v.y + v.h / 2];
   const toBoard = (v, px, py) => [(px - v.x - v.w / 2) / v.s + v.cx, (py - v.y - v.h / 2) / v.s + v.cy];
@@ -538,9 +607,9 @@ button.on { background: #c8551b; color: #fff; }
   // 仮置きの余白まで見えるように動かせる。余白より広く見えている向きは真ん中に止める
   function clamp(v, cfg = Game.config) {
     const m = cfg.board.margin;
-    for (const [c, len] of [['cx', v.w], ['cy', v.h]]) {
-      const half = len / v.s / 2, lo = -m + half, hi = 1 + m - half;
-      v[c] = lo > hi ? 0.5 : Math.min(Math.max(v[c], lo), hi);
+    for (const [c, len, size] of [['cx', v.w, 1], ['cy', v.h, v.tall]]) {
+      const half = len / v.s / 2, lo = -m + half, hi = size + m - half;
+      v[c] = lo > hi ? size / 2 : Math.min(Math.max(v[c], lo), hi);
     }
     return v;
   }
@@ -651,6 +720,8 @@ button.on { background: #c8551b; color: #fff; }
 (window.Game = window.Game || {}).text = {
   title: 'HOPPE PIECE', quit: 'やめる', guide: 'したえ', peek: 'みほん', resume: 'つづきから', done: 'できた！', pieces: 'ピース', edge: 'はしだけ', sound: 'おと', haptics: 'しんどう', full: 'ぜんがめん', on: 'オン', off: 'オフ', pull: 'うえへ ひっぱってね', zoom: '2ほんの ゆびで おおきく',
   going: 'つづき', fresh: 'はじめから', again: 'もういちど', choose: 'えらぶ', star: '★',
+  mix: 'もう1まい まぜる', mixPick: 'もう1まい えらんでね', before: 'まえの つづきが あるよ',
+  auto: 'おまかせ', count: ['1まい', '2まい'], secret: 'なぞの え', hidden: '？', tell: 'なんの えか みちゃう？', tellYes: 'みる', tellNo: 'みない',
   wall: 'かべ', back: 'もどる', hang: 'かざる', wallDone: 'できた', wallEmpty: 'えを かんせい させると ここに かざれるよ', wallAll: 'ぜんぶ かざったよ',
 };
 </script>
@@ -705,7 +776,17 @@ button.on { background: #c8551b; color: #fff; }
     return { px, fixed, fix, has: (id) => had.has(id), blit, blitShadow };
   }
 
-  Game.sprites = { bake };
+  // 絵ごとに切り抜いて、通しの番号（絵 × n² ＋ 絵の中の番号）で引けるようにする。fixed は絵ごとに 1 枚
+  function bakeAll(imgs, cuts, px) {
+    const all = cuts[0].n ** 2, sets = imgs.map((img, p) => bake(img, cuts[p], px)), of = (id) => sets[Math.floor(id / all)];
+    return {
+      px, fixed: sets.map((s) => s.fixed), has: (id) => of(id).has(id % all),
+      fix: (ids) => sets.forEach((s, p) => s.fix(ids.filter((id) => Math.floor(id / all) === p).map((id) => id % all))),
+      blit: (g, id, ...a) => of(id).blit(g, id % all, ...a), blitShadow: (g, id, ...a) => of(id).blitShadow(g, id % all, ...a),
+    };
+  }
+
+  Game.sprites = { bakeAll };
 })();
 </script>
 <script>
@@ -919,32 +1000,50 @@ button.on { background: #c8551b; color: #fff; }
     }
     // 塊を、ずれ (x, y) で描く
     function group(c, a, ids, x, y, shade) {
-      const n = a.s.n, cell = a.v.s / n, [ox, oy] = Game.view.toScreen(a.v, x, y);
-      if (shade) { c.globalAlpha = 0.42; for (const id of ids) pieceAt(c, a, id, ox + (id % n) * cell, oy + Math.floor(id / n) * cell, cell, shade); c.globalAlpha = 1; }
-      for (const id of ids) pieceAt(c, a, id, ox + (id % n) * cell, oy + Math.floor(id / n) * cell, cell);
+      const n = a.s.n, cell = a.v.s / n, [ox, oy] = Game.view.toScreen(a.v, x, y), m = cell * 0.6 + 12, see = [];
+      for (const id of ids) {   // 画面の外の物は描かない
+        const px = ox + (id % n) * cell, py = oy + Math.floor(id % (n * n) / n) * cell;
+        if (px > -cell - m && px < w + m && py > -cell - m && py < h + m) see.push([id, px, py]);
+      }
+      if (shade) { c.globalAlpha = 0.42; for (const [id, px, py] of see) pieceAt(c, a, id, px, py, cell, shade); c.globalAlpha = 1; }
+      for (const [id, px, py] of see) pieceAt(c, a, id, px, py, cell);
     }
 
     function drawBase(a) {
-      const v = a.v, [fx, fy] = Game.view.toScreen(v, 0, 0);
+      const v = a.v;
       b.setTransform(dpr, 0, 0, dpr, 0, 0);
       b.imageSmoothingQuality = 'low';
       b.fillStyle = L.board; b.fillRect(0, 0, w, h);
+      a.s.own.forEach((p, j) => frame(a, p, ...Game.view.toScreen(v, 0, Game.board.slotY(j))));
+      pieces(a);
+      drawTray(a);
+    }
+    // トレイを流しているだけなら、盤は描き直さない
+    function trayOnly(a) {
+      b.setTransform(dpr, 0, 0, dpr, 0, 0); b.imageSmoothingQuality = 'low';
+      b.save(); b.beginPath(); b.rect(-1, Math.ceil(a.tray.y * dpr) / dpr, w + 2, h); b.clip(); drawTray(a); b.restore();
+    }
+    // 枠 1 つ。p: 持ち主の絵（まだなら null）
+    function frame(a, p, fx, fy) {
+      const v = a.v, doneT = p === null ? 0 : a.doneT[p], img = a.imgs[p];
       b.fillStyle = L.frame; b.fillRect(fx, fy, v.s, v.s);
-      if (a.guide) { b.globalAlpha = L.guide; b.drawImage(a.img, fx, fy, v.s, v.s); b.globalAlpha = 1; }
+      if (a.guide && p !== null) { b.globalAlpha = L.guide; b.drawImage(img, fx, fy, v.s, v.s); b.globalAlpha = 1; }
       b.strokeStyle = L.frameLine; b.lineWidth = 2; b.strokeRect(fx - 1, fy - 1, v.s + 2, v.s + 2);
-      b.drawImage(a.sp.fixed, fx, fy, v.s, v.s);
-      if (a.doneT > 0) {   // 継ぎ目が、真ん中から外へ消えていく
-        const r = a.doneT * 0.74 * v.s, mx = fx + v.s / 2, my = fy + v.s / 2;
+      if (p !== null) b.drawImage(a.sp.fixed[p], fx, fy, v.s, v.s);
+      if (doneT > 0) {   // 継ぎ目が、真ん中から外へ消えていく
+        const r = doneT * 0.74 * v.s, mx = fx + v.s / 2, my = fy + v.s / 2;
         b.save(); b.beginPath(); b.rect(fx, fy, v.s, v.s); b.clip();
         b.beginPath(); b.arc(mx, my, r, 0, Math.PI * 2);
-        if (a.doneT < 1) { b.save(); b.clip(); }
-        b.drawImage(a.img, fx, fy, v.s, v.s);
-        if (a.doneT < 1) {
+        if (doneT < 1) { b.save(); b.clip(); }
+        b.drawImage(img, fx, fy, v.s, v.s);
+        if (doneT < 1) {
           b.restore(); b.strokeStyle = Game.config.glow.color;
-          for (const [w, k] of [[26, 0.2], [12, 0.3], [4, 0.6]]) { b.globalAlpha = k * Math.min(1, (1 - a.doneT) * 3); b.lineWidth = w; b.stroke(); }
+          for (const [w, k] of [[26, 0.2], [12, 0.3], [4, 0.6]]) { b.globalAlpha = k * Math.min(1, (1 - doneT) * 3); b.lineWidth = w; b.stroke(); }
         }
         b.restore();
       }
+    }
+    function pieces(a) {
       for (const q of a.s.groups) {
         if (q.fixed || (a.held && a.held.gid === q.id)) continue;
         const d = a.slide(q.id);   // 寄る途中の物は、寄る前の場所から近づける
@@ -953,11 +1052,12 @@ button.on { background: #c8551b; color: #fff; }
         group(b, a, q.ids.filter((id) => !mv.has(id)), q.x, q.y, 2);
         for (const m of d.parts) group(b, a, m.ids, q.x + (m.x - q.x) * d.k, q.y + (m.y - q.y) * d.k, 2);
       }
-      if (a.settle) { const k = a.settleLeft(); for (const m of a.settle.parts) group(b, a, m.ids, m.x * k, m.y * k, 2 * k); }
-      // トレイ
+      if (a.settle) { const k = a.settleLeft(), y = a.settle.y; for (const m of a.settle.parts) group(b, a, m.ids, m.x * k, y + (m.y - y) * k, 2 * k); }
+    }
+    function drawTray(a) {
       const ty = a.tray.y;
-      b.fillStyle = L.tray; b.fillRect(0, ty, w, h - ty);
-      b.fillStyle = L.trayLine; b.fillRect(0, ty, w, 3);
+      b.fillStyle = L.tray; b.fillRect(0, ty, w + 1, h + 1 - ty);
+      b.fillStyle = L.trayLine; b.fillRect(0, ty, w + 1, 3);
       // つまみ: 上へ開く・下へ閉じる向きの山形と、線
       const gx = w / 2, gy = ty + T.grip / 2 + 2, up = a.tray.want ? 1 : -1;
       b.fillStyle = L.grip; b.beginPath(); b.roundRect(gx - 44, ty - 12, 88, T.grip + 8, 12); b.fill();
@@ -1000,8 +1100,8 @@ button.on { background: #c8551b; color: #fff; }
       g.fillStyle = '#fff'; g.font = '700 17px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1);
     }
 
-    function draw(a, baseDirty) {
-      if (baseDirty) drawBase(a);
+    function draw(a, baseDirty, trayDirty) {
+      if (baseDirty) drawBase(a); else if (trayDirty) trayOnly(a);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const u of used) g.clearRect(...u);
       used = [];
@@ -1015,7 +1115,7 @@ button.on { background: #c8551b; color: #fff; }
         group(g, a, p.ids, p.x, p.y, 2 + 8 * p.up);
         g.restore();
         // 出っぱりと影まで入る範囲（トレイの絵のほうが盤より大きいときは k が 1 を超える）
-        const n = a.s.n, cell = a.v.s / n, cs = p.ids.map((id) => id % n), rs = p.ids.map((id) => Math.floor(id / n));
+        const n = a.s.n, cell = a.v.s / n, cs = p.ids.map((id) => id % n), rs = p.ids.map((id) => Math.floor(id % (n * n) / n));
         const [ox, oy] = Game.view.toScreen(a.v, p.x, p.y), pad = cell * 0.6 * Math.max(1, k) + 14, grow = Math.max(0, k - 1) * cell;
         const x0 = ox + Math.min(...cs) * cell - pad - grow, y0 = oy + Math.min(...rs) * cell - pad - grow;
         used.push([x0, y0, ox + (Math.max(...cs) + 1) * cell + pad + grow - x0, oy + (Math.max(...rs) + 1) * cell + pad + grow - y0]);
@@ -1038,9 +1138,11 @@ button.on { background: #c8551b; color: #fff; }
         used.push([x - 124, y - 146, 248, 246]);
       }
       if (a.peek) {
-        const m = Math.min(w, h) - 24, x = (w - m) / 2, y = a.v.y + (a.v.h - m) / 2;
+        // 2 枚なら、枠と同じ並びで上下に
+        const k = a.imgs.length, gap = 12, m = k === 1 ? Math.min(w, h) - 24 : Math.min(w - 24, (h - a.v.y - 24 - gap) / 2), x = (w - m) / 2;
+        const y = k === 1 ? a.v.y + (a.v.h - m) / 2 : a.v.y + (h - a.v.y - m * 2 - gap) / 2, own = a.s.own.includes(null) ? a.imgs.map((o, i) => i) : a.s.own;
         g.fillStyle = 'rgba(20,12,30,.55)'; g.fillRect(0, 0, w, h);
-        g.drawImage(a.img, x, y, m, m);
+        own.forEach((p, j) => g.drawImage(a.imgs[p], x, y + j * (m + gap), m, m));
         used.push([0, 0, w, h]);
       }
     }
@@ -1052,7 +1154,7 @@ button.on { background: #c8551b; color: #fff; }
 </script>
 <script>
 // 飾れる壁の画面（設計書③-1）。眺める間はブラウザの横スクロールだけ。飾る間は透明な層 #wallTop をかぶせ、input.js で指を受ける
-// create({ store, imgOf, emit, onBack }) → { open(first), close, reset, layout, back }。imgOf(id) = 読みこみ済みの元の絵
+// create({ store, imgOf, emit, onBack }) → { open(ids), close, reset, layout, back }。imgOf(id) = 読みこみ済みの元の絵
 (function () {
   const Game = (window.Game = window.Game || {});
 
@@ -1060,11 +1162,11 @@ button.on { background: #c8551b; color: #fff; }
     const C = Game.config, K = C.wall, W = Game.wall, X = Game.text, pics = Game.pictures.map((p) => p.id);
     const $ = (id) => document.getElementById(id), now = () => performance.now();
     const root = $('wall'), box = $('wallBox'), inn = $('wallIn'), tray = $('wallTray'), top = $('wallTop');
-    let items = [], edit = false, card = null, first = null, held = null, H = 1, full = 1, vw = 0, tx = 0, raf = 0, last = 0;
+    let items = [], edit = false, card = null, first = [], held = null, H = 1, full = 1, vw = 0, tx = 0, raf = 0, last = 0;
     const fling = { on: null, v: 0, t: 0 };        // 指を離したあとも流れる物（'tray' か 'wall'）と速さ
     const els = new Map(), slots = new Map();      // 絵の名前 → 壁の要素 / トレイの要素
 
-    const waiting = () => { const l = pics.filter((id) => W.best(store.obj('done'), id) && !items.some((o) => o.pic === id) && (!held || held.pic !== id)); return first && l.includes(first) ? [first, ...l.filter((id) => id !== first)] : l; };
+    const waiting = () => { const l = pics.filter((id) => W.best(store.obj('done'), id) && !items.some((o) => o.pic === id) && (!held || held.pic !== id)); const f = first.filter((id) => l.includes(id)); return [...f, ...l.filter((id) => !f.includes(id))]; };
     const trayTop = () => C.bar.h + H, trayMax = () => Math.max(0, waiting().length * K.tray.slot + K.tray.pad * 2 - vw);
     const dpr = () => Math.min(window.devicePixelRatio || 1, C.look.maxDpr);
 
@@ -1201,7 +1303,7 @@ button.on { background: #c8551b; color: #fff; }
         held = null;
         const it = W.put(items, { pic: p.pic, x: (x + box.scrollLeft) / H, y: (y - C.bar.h) / H, size: p.size, frame: p.frame }, K.tol / H);
         items = items.filter((o) => o.pic !== p.pic).concat(it);
-        if (first === p.pic) first = null;
+        first = first.filter((id) => id !== p.pic);
         land(it, x, y);
         setTimeout(() => emit('frame', true), C.snap.hitMs);   // 寄る動きが着くころに
       }
@@ -1278,14 +1380,14 @@ button.on { background: #c8551b; color: #fff; }
     inn.addEventListener('click', (e) => { const t = !edit && e.target.closest('.hung'); if (t) { $('wallBig').firstChild.src = imgOf(t.dataset.pic).src; $('wallBig').hidden = false; } });
     $('wallBig').onclick = () => { $('wallBig').hidden = true; };
 
-    // id: いま完成した絵。まだ掛けていなければトレイの先頭に、掛けてあればそこまで流して札を開く
-    function open(id = null) {
-      items = store.wall(pics); first = id; held = null; tx = 0; H = 1; vw = 0;
+    // ids: いま完成した絵。まだ掛けていない物はトレイの先頭に、全部掛けてあれば 1 枚めの所まで流して札を開く
+    function open(ids = []) {
+      items = store.wall(pics); first = ids; held = null; tx = 0; H = 1; vw = 0;
       $('wallBack').textContent = X.back;
       root.hidden = false;
-      edit = !!id || (waiting().length > 0 && !items.length);
+      edit = ids.length > 0 || (waiting().length > 0 && !items.length);
       box.scrollLeft = 0; layout(); box.scrollLeft = 0; near();
-      pickCard(items.some((o) => o.pic === id) ? id : null);
+      pickCard(ids.length && ids.every((id) => items.some((o) => o.pic === id)) ? ids[0] : null);
     }
     function close() { I.reset(); pickCard(null); $('wallBig').hidden = true; fling.on = null; root.hidden = true; }
     // 画面に戻ったとき: 捨てられた絵があっても出るように、作り直す
@@ -1304,8 +1406,11 @@ button.on { background: #c8551b; color: #fff; }
   const ease = (t) => 1 - (1 - t) ** 3, prog = (t0, ms) => Math.min(1, Math.max(0, (now() - t0) / ms)), now = () => performance.now();
 
   const app = {
-    pic: Game.pictures.some((p) => p.id === q.get('pic')) ? q.get('pic') : Game.pictures[0].id,
-    s: null, v: null, sp: null, img: null, cut: null, polys: null, guide: false, peek: false, doneT: 0, fin: null, held: null,
+    pics: [Game.pictures.some((p) => p.id === q.get('pic')) ? q.get('pic') : Game.pictures[0].id],   // 遊んでいる絵。2 まい まぜるなら 2 つ
+    mode: 'one',                 // 続きのしまい先: 'one'（1 枚ずつ）・'mix'（自分で まぜた 2 枚）・'auto'（おまかせ）
+    seen: false,                 // おまかせで、何の絵かを自分から見たか
+    s: null, v: null, sp: null, imgs: [], cuts: null, polys: null, guide: false, peek: false,
+    doneT: [], reveal: new Map(),   // 絵ごとの、継ぎ目の消え具合（1 で消えた）と、消え始める時刻 fin: null, held: null,
     tray: { y: 0, h: 0, want: false, rows: 1, grip: false, x: 0, to: null, vel: 0, t: 0, at: new Map(), fly: new Map() },
     slides: new Map(),
     slide(gid) { const a = app.slides.get(gid); if (!a) return null; return { parts: a.parts, k: 1 - ease(prog(a.t0, C.hold.slideMs)) }; },
@@ -1314,16 +1419,19 @@ button.on { background: #c8551b; color: #fff; }
     trayItems, edge: false, glows: [], hits: [],   // hits: 少し待って鳴らす手応え
   };
   const tray = () => B.inTray(app.s, app.edge);
-  let dirty = true, baseDirty = true, size = { w: 0, h: 0, dpr: 1 }, last = 0, alive = 0, touchedAt = 0;
+  let dirty = true, baseDirty = true, trayDirty = false, size = { w: 0, h: 0, dpr: 1 }, last = 0, alive = 0, touchedAt = 0;
   const cv = $('c'), R = Game.render.create(cv, $('top'));
-  const redraw = () => { dirty = baseDirty = true; };
+  const redraw = () => { dirty = baseDirty = true; }, redrawTray = () => { dirty = trayDirty = true; };
 
   // ---- 保存 ----
   let storage = null;
   try { if (!q.has('nosave') && !q.has('wall')) storage = localStorage; } catch (e) { /* 保存できない端末 */ }
   const store = Game.save.create(storage), picOf = (id) => Game.pictures.find((p) => p.id === id);
   function keep() {   // まだ 1 つも出していないときは、前の続きを残しておく
-    if (app.s && !app.s.done && app.s.groups.length) store.keep(picOf(app.pic), app.s.n, app.s, { seed: app.seed, guide: app.guide, t: Date.now() });
+    if (app.s && !app.s.done && app.s.groups.length) {
+      const more = { seed: app.seed, guide: app.guide, seen: app.seen, t: Date.now() };
+      if (app.mode === 'one') store.keep(picOf(app.pics[0]), app.s.n, app.s, more); else store.keepSet(app.mode, app.pics.map(picOf), app.s, more);
+    }
   }
 
   // ---- 音と振動は、ここから一緒に配る ----
@@ -1356,7 +1464,7 @@ button.on { background: #c8551b; color: #fff; }
   function fit() {
     if (!app.s) return;
     const old = app.v;
-    app.v = V.create(0, C.bar.h, size.w, app.tray.y - C.bar.h, app.s.n);
+    app.v = V.create(0, C.bar.h, size.w, app.tray.y - C.bar.h, app.s.n, app.s.k);
     if (old) { app.v.s = Math.min(Math.max(app.v.base * old.s / old.base, app.v.min), app.v.max); app.v.cx = old.cx; app.v.cy = old.cy; V.clamp(app.v); }
   }
   const edgeAt = () => { $('edge').style.top = app.tray.y - 8 + 'px'; };
@@ -1369,31 +1477,37 @@ button.on { background: #c8551b; color: #fff; }
   }
 
   // ---- 始める。load: 続き（save.unpack の結果） ----
-  async function start(pic, n, seed = (Math.random() * 2 ** 31) | 0, load = null) {
+  async function start(pics, n, { mode = 'one', seed = (Math.random() * 2 ** 31) | 0, load = null } = {}) {
     if (load) seed = load.seed;
-    const img = new Image();
-    img.src = picOf(pic).src;
-    await img.decode();
-    app.pic = pic; app.img = img; app.seed = seed;
-    app.cut = Game.cut.create(n, seed);
-    app.polys = [...Array(n * n).keys()].map((id) => Game.cut.flatten(Game.cut.outline(app.cut, id)));
-    app.s = load ? load.s : B.create(n, seed);
-    app.v = null; app.held = null; app.settle = null; app.doneT = 0; app.fin = null; app.guide = load ? load.guide : n === 4; zoomT = 0;
+    const imgs = pics.map((id) => { const im = new Image(); im.src = picOf(id).src; return im; });
+    await Promise.all(imgs.map((im) => im.decode()));
+    app.pics = pics; app.mode = mode; app.imgs = imgs; app.seed = seed; app.mixing = null;
+    app.cuts = pics.map((id, p) => Game.cut.create(n, p ? seed ^ 0x2c1b3c6d : seed));   // 2 枚めの切り方も、しまった種から決まる
+    app.polys = app.cuts.flatMap((cut) => [...Array(n * n).keys()].map((id) => Game.cut.flatten(Game.cut.outline(cut, id))));
+    app.s = load ? load.s : B.create(n, seed, pics.length);
+    app.v = null; app.held = null; app.settle = null; app.fin = null; app.seen = !!(load && load.seen);
+    app.guide = pics.length === 1 && (load ? load.guide : n === 4 && mode === 'one');   // 2 枚のときは「したえ」を使わない（枠の持ち主をさがす遊びとぶつかる）
+    zoomT = 0;
+    app.reveal.clear(); app.doneT = pics.map((id, p) => (app.s.groups.some((g) => g.fixed && g.ids.length === n * n && B.picOf(n, g.ids[0]) === p) ? 1 : 0));
     app.slides.clear(); app.edge = false; app.glows = []; app.hits = [];
     Object.assign(app.tray, { x: 0, to: null, vel: 0, want: false, rows: 1, grip: false }); app.tray.at.clear(); app.tray.fly.clear();
     layout();
     bake();
-    if (q.has('left')) for (const id of app.s.order.slice(Math.max(0, +q.get('left')))) B.drop(app.s, B.take(app.s, id, 0, 0).id, 0, 0, 0.01);
+    if (q.has('left')) for (const id of app.s.order.slice(Math.max(0, +q.get('left')))) B.drop(app.s, B.take(app.s, id, 0, 0).id, 0, B.slotY(B.picOf(n, id)), 0.01);
     fixAll();
     touchedAt = now();
     show(false);
   }
   const fixAll = () => app.sp.fix(app.s.groups.filter((g) => g.fixed).flatMap((g) => g.ids));
-  function bake() { app.sp = Game.sprites.bake(app.img, app.cut, Math.round(Math.min(V.create(0, 0, size.w, size.h - C.bar.h - closedH, app.s.n).max / app.s.n * size.dpr, C.look.maxFixed / app.s.n))); }
+  function bake() { app.sp = Game.sprites.bakeAll(app.imgs, app.cuts, Math.round(Math.min(V.create(0, 0, size.w, size.h - C.bar.h - closedH, app.s.n, app.s.k).max / app.s.n * size.dpr, C.look.maxFixed / app.s.n))); }
+  const secret = () => app.mode === 'auto' && !app.seen && !(app.s && app.s.done);
   function show(pick) {
     $('pick').hidden = !pick; $('ask').hidden = $('sheet').hidden = true;
     $('bar').classList.toggle('away', !!app.fin && app.fin.out); $('end').hidden = pick || !app.fin || !app.fin.menu;
     if (pick) choices();
+    $('tell').hidden = true;
+    $('guide').hidden = app.pics.length > 1 || secret(); $('peek').textContent = secret() ? X.hidden : X.peek;
+    $('endName').textContent = app.mode === 'auto' && app.fin ? names(app.pics) : '';   // おまかせの名前は、できたときにはじめて出す
     if (app.s) { $('left').textContent = app.s.done ? X.done : placed(app.s); $('guide').classList.toggle('on', app.guide); $('edge').classList.toggle('on', app.edge); $('edge').hidden = pick || !B.inTray(app.s, true).length || app.s.n < 6; if ($('edge').hidden) app.edge = false; }
     else $('edge').hidden = true;
     redraw();
@@ -1460,7 +1574,7 @@ button.on { background: #c8551b; color: #fff; }
   };
 
   // ---- 持つ ----
-  const home = (id) => [((id % app.s.n) + 0.5) / app.s.n, (Math.floor(id / app.s.n) + 0.5) / app.s.n];
+  const home = (id) => [((id % app.s.n) + 0.5) / app.s.n, (Math.floor(id % app.s.n ** 2 / app.s.n) + 0.5) / app.s.n];   // 絵の中の場所（ずれを足す前）
   // 触れた所の、固定されていないピース。まず見た目どおり、なければ少し広げて近いもの
   function hit(px, py) {
     const [x, y] = V.toBoard(app.v, px, py), n = app.s.n, reach = 0.5 / n + C.hold.pad / app.v.s;
@@ -1486,7 +1600,7 @@ button.on { background: #c8551b; color: #fff; }
   }
   // 今つながった隣同士の境目。b が -1 なら枠の辺
   function seamLines([a, b]) {
-    const n = app.s.n, c = a % n, q = Math.floor(a / n), K = app.cut;
+    const n = app.s.n, c = a % n, q = Math.floor(a % (n * n) / n), K = app.cuts[B.picOf(n, a)];
     if (b === a + 1) return [K.v[c + 1][q]];
     if (b === a + n) return [K.h[q + 1][c]];
     return [q === 0 && K.h[0][c], q === n - 1 && K.h[n][c], c === 0 && K.v[0][q], c === n - 1 && K.v[n][q]].filter(Boolean);
@@ -1513,8 +1627,11 @@ button.on { background: #c8551b; color: #fff; }
   function release(moved) {
     const p = app.held;
     if (!p) return;
-    if (!moved || (p.from === 'tray' && Math.hypot(p.px - p.sx, p.py - p.sy) < C.tray.tiny)) { cancel(); return; }
+    if (!moved) { cancel(); return; }
     p.up = 1; place();
+    // 出てすぐ離した物はトレイへ戻す。ただし、そこではまるなら、はめる（トレイのすぐ上の段）
+    const fits = () => B.drop(structuredClone(app.s), p.gid, p.x, p.y, B.tolerance(app.s.n, app.v.s)).snap;
+    if (p.from === 'tray' && Math.hypot(p.px - p.sx, p.py - p.sy) < C.tray.tiny && !fits()) { cancel(); return; }
     const [cx, cy] = center(p), x = p.x, y = p.y;
     if (cy > app.tray.y && toTray(p)) { app.held = null; keep(); redraw(); return; }
     app.held = null;
@@ -1524,7 +1641,7 @@ button.on { background: #c8551b; color: #fff; }
       // 端の帯・盤の外・トレイの上なら、内側へ寄せる
       const e = C.hold.edge, v = app.v, m = C.board.margin, half = 0.5 / app.s.n;
       let [bx, by] = V.toBoard(v, Math.min(Math.max(cx, v.x + e), v.x + v.w - e), Math.min(Math.max(cy, v.y + e), v.y + v.h - e));
-      bx = Math.min(Math.max(bx, half - m), 1 + m - half); by = Math.min(Math.max(by, half - m), 1 + m - half);
+      bx = Math.min(Math.max(bx, half - m), 1 + m - half); by = Math.min(Math.max(by, half - m), v.tall + m - half);
       const nx = bx - p.home[0], ny = by - p.home[1];
       if (Math.hypot(nx - x, ny - y) > 1e-9) r = B.drop(app.s, p.gid, nx, ny, 0);
     }
@@ -1532,13 +1649,18 @@ button.on { background: #c8551b; color: #fff; }
     if (g.fixed) {
       if (app.settle) app.sp.fix(app.settle.all);
       const rest = g.ids.filter((id) => !app.sp.has(id) && !r.parts.some((m) => m.ids.includes(id)));
-      app.settle = { parts: r.parts.concat({ ids: rest, x: 0, y: 0 }), t0: now(), all: g.ids };   // 寄る動きが終わってから、固定された絵に焼く
-      if (r.done) { app.fin = { t0: now() + C.hold.slideMs, from: null, out: false, end: false, menu: false }; store.finish(picOf(app.pic), app.s.n); }
+      app.settle = { parts: r.parts.concat({ ids: rest, x: 0, y: g.y }), y: g.y, t0: now(), all: g.ids };   // 寄る動きが終わってから、固定された絵に焼く
+      if (r.full !== null) {
+        app.reveal.set(r.full, now() + C.hold.slideMs);
+        const pic = picOf(app.pics[r.full]);
+        if (app.mode === 'one') store.finish(pic, app.s.n); else store.mark(pic, app.s.n);   // ★は、1 枚できたときに付く
+      }
+      if (r.done) { app.fin = { t0: now() + C.hold.slideMs, from: null, out: false, end: false, menu: false }; if (app.mode !== 'one') store.set(app.mode, null); }
     } else {
       // 内側へ寄せたときは、離した所から
       slideFrom(g, r.snap ? r.parts : [{ ids: p.ids, x, y }]);
     }
-    if (r.snap) app.hits.push({ t: now() + C.snap.hitMs, kind: r.done ? 'done' : r.snap === 'frame' ? 'frame' : 'join', x: g.x, y: g.y, lines: r.seams.flatMap(seamLines) });
+    if (r.snap) app.hits.push({ t: now() + C.snap.hitMs, kind: r.done ? 'done' : r.full !== null ? 'half' : r.snap === 'frame' ? 'frame' : 'join', x: g.x, y: g.y, lines: r.seams.flatMap(seamLines) });
     keep();
     show(false);
   }
@@ -1587,7 +1709,7 @@ button.on { background: #c8551b; color: #fff; }
     scroll(dx, t) {
       const T = app.tray, dt = Math.max(1, t - T.t), max = trayMax();
       T.x = Math.min(Math.max(T.x - dx, 0), max);
-      T.vel = T.vel * 0.6 - (dx / dt) * 0.4; T.t = t; T.drag = true; redraw();
+      T.vel = T.vel * 0.6 - (dx / dt) * 0.4; T.t = t; T.drag = true; redrawTray();
     },
     scrollEnd(t) { app.tray.drag = false; if (t - app.tray.t > 80) app.tray.vel = 0; redraw(); },
     pan(dx, dy) { if (app.fin && !app.fin.end) return; V.pan(app.v, dx, dy); redraw(); },
@@ -1597,12 +1719,11 @@ button.on { background: #c8551b; color: #fff; }
   // ---- 完成。継ぎ目が消え、帯とトレイが下がって、絵が画面いっぱいに出る ----
   function finish(t) {
     const F = app.fin, K = C.finish, T = app.tray, at = t - F.t0, mix = (a, b, k) => a + (b - a) * k;
-    if (app.doneT < 1) { app.doneT = Math.min(1, Math.max(0, at / K.revealMs)); redraw(); }
     if (at >= K.outAt && !F.end) {
       if (!F.from) { F.from = { ...app.v, ty: T.y }; F.out = true; show(false); }
-      const k = ease(Math.min(1, (at - K.outAt) / K.outMs)), f = F.from, v = V.create(0, mix(f.y, 0, k), size.w, mix(f.h, size.h, k), app.s.n);
+      const k = ease(Math.min(1, (at - K.outAt) / K.outMs)), f = F.from, two = app.s.k > 1, v = V.create(0, mix(f.y, two ? 12 : 0, k), size.w, mix(f.h, two ? size.h - 12 - K.menuH : size.h, k), app.s.n, app.s.k);
       T.y = mix(f.ty, size.h + 40, k);
-      v.s = mix(f.s, Math.min(size.w, size.h), k); v.cx = mix(f.cx, 0.5, k); v.cy = mix(f.cy, 0.5, k);
+      v.s = mix(f.s, two ? Math.min(size.w - 20, (size.h - 12 - K.menuH) / v.tall) : Math.min(size.w, size.h), k); v.cx = mix(f.cx, 0.5, k); v.cy = mix(f.cy, v.tall / 2, k);
       if (k === 1) { v.base = v.min = v.s; F.end = true; }
       app.v = v; redraw();
     }
@@ -1612,6 +1733,7 @@ button.on { background: #c8551b; color: #fff; }
   // ---- 毎コマ。動いている物があるときだけ描く ----
   function step(dt) {
     const T = app.tray, p = app.held, t = now();
+    for (const [i, t0] of app.reveal) { app.doneT[i] = Math.min(1, Math.max(0, (t - t0) / C.finish.revealMs)); if (app.doneT[i] === 1) app.reveal.delete(i); redraw(); }
     if (app.fin) finish(t);
     else if (!T.grip) {
       const to = T.want ? openH() : closedH;   // 開け閉めはつまみだけ
@@ -1627,15 +1749,15 @@ button.on { background: #c8551b; color: #fff; }
     if (zoom && !zoomT) zoomT = t;
     if (zoom && t - zoomT > C.hint.zoomWait + C.hint.ms * C.hint.zoomLoops) learned('zoom');
     if (hinting() || zoom) { tipOn = true; dirty = true; } else if (tipOn) { hintOn = tipOn = false; dirty = true; }
-    if (T.to != null) { T.x += (T.to - T.x) * Math.min(1, dt / 70); if (Math.abs(T.to - T.x) < 0.5) { T.x = T.to; T.to = null; } redraw(); }
-    else if (!T.drag && Math.abs(T.vel) > C.tray.minV) { T.x = Math.min(Math.max(T.x + T.vel * dt, 0), trayMax()); T.vel *= Math.exp(-C.tray.friction * dt); redraw(); }
-    if (T.x > trayMax() && !T.drag) { T.x = trayMax(); redraw(); }
+    if (T.to != null) { T.x += (T.to - T.x) * Math.min(1, dt / 70); if (Math.abs(T.to - T.x) < 0.5) { T.x = T.to; T.to = null; } redrawTray(); }
+    else if (!T.drag && Math.abs(T.vel) > C.tray.minV) { T.x = Math.min(Math.max(T.x + T.vel * dt, 0), trayMax()); T.vel *= Math.exp(-C.tray.friction * dt); redrawTray(); }
+    if (T.x > trayMax() && !T.drag) { T.x = trayMax(); redrawTray(); }
     tray().forEach((id, i) => {
       const to = slotAt(i), at = T.at.get(id);
       if (!at) T.at.set(id, to);
       else if (at[0] !== to[0] || at[1] !== to[1]) {
         const k = Math.min(1, dt / 60), nx = at.map((a, j) => a + (to[j] - a) * k);
-        T.at.set(id, Math.hypot(nx[0] - to[0], nx[1] - to[1]) < 0.5 ? to : nx); redraw();
+        T.at.set(id, Math.hypot(nx[0] - to[0], nx[1] - to[1]) < 0.5 ? to : nx); redrawTray();
       }
     });
     for (const m of [T.fly, app.slides]) for (const [k, a] of m) { redraw(); if (t - a.t0 > C.hold.slideMs) m.delete(k); }
@@ -1661,7 +1783,7 @@ button.on { background: #c8551b; color: #fff; }
     if (!app.s || !app.sp || !$('pick').hidden) return;
     if (t < alive) redraw();
     step(dt);
-    if (dirty) { R.draw(app, baseDirty); dirty = baseDirty = false; }
+    if (dirty) { R.draw(app, baseDirty, trayDirty); dirty = baseDirty = trayDirty = false; }
   }
 
   // 遊んでいる間は画面を消さない。しばらく触らなければ、消えてよい
@@ -1677,30 +1799,41 @@ button.on { background: #c8551b; color: #fff; }
   document.addEventListener('pointerdown', () => { touchedAt = now(); }, true);
 
   // ---- えらぶ画面 ----
-  const placed = (s) => `${s.groups.filter((g) => g.fixed).reduce((t, g) => t + g.ids.length, 0)} / ${s.n ** 2}`;
+  const placed = (s) => `${s.groups.filter((g) => g.fixed).reduce((t, g) => t + g.ids.length, 0)} / ${s.k * s.n ** 2}`;
+  const names = (ids) => ids.map((id) => picOf(id).title).join(' ＋ ');
   const two = (el, ...lines) => el.replaceChildren(...lines.filter(Boolean).map(([tag, text, cls]) => { const e = document.createElement(tag); e.textContent = text; e.className = cls || ''; return e; }));
   let newest = null, asked = null;
   function choices() {
-    const cur = picOf(app.next || app.pic), saves = new Map();
+    const cur = picOf(app.next || Game.pictures[0].id), saves = new Map();
     newest = null;
-    for (const p of Game.pictures) for (const n of C.sizes) { const d = store.play(p, n); if (d) saves.set(p.id, true); if (d && (!newest || d.t > newest.d.t)) newest = { p, n, d }; }
+    for (const p of Game.pictures) for (const n of C.sizes) { const d = store.play(p, n); if (d) saves.set(p.id, true); if (d && (!newest || d.t > newest.d.t)) newest = { mode: 'one', pics: [p.id], n, d }; }
+    for (const m of [saved('mix'), saved('auto')]) if (m && (!newest || m.d.t > newest.d.t)) newest = m;
     $('resume').hidden = !newest;
-    if (newest) two($('resume'), ['span', X.resume], ['small', `${newest.p.title}　${placed(newest.d.s)}`]);
+    if (newest) two($('resume'), ['span', X.resume], ['small', `${label(newest)}　${placed(newest.d.s)}`]);
     for (const b of $('pics').children) {
       const p = picOf(b.dataset.pic), stars = C.sizes.filter((n) => store.isDone(p, n));
       two(b.lastChild, ...stars.map((n) => ['span', X.star, 'star t' + n]), saves.has(p.id) && ['span', X.going]);
     }
-    $('sheetText').textContent = cur.title;
+    // まぜる: 1 枚めを選んだあとは、一覧の上に知らせを出し、札には 2 枚の切った絵を並べる
+    const auto = app.auto, a = !auto && app.mixing && picOf(app.mixing), two2 = auto ? Array(auto).fill(null) : a ? [a, cur] : [cur], both = two2.length > 1;
+    $('mixBar').hidden = !a; $('mixGo').hidden = !!a || !!auto; $('autoK').hidden = !auto;
+    for (const b of $('autoK').children) b.classList.toggle('on', +b.dataset.k === auto);
+    if (a) two($('mixText'), ['span', X.mixPick], ['small', a.title]);
+    for (const b of $('pics').children) b.classList.toggle('sel', b.dataset.pic === app.mixing);
+    $('sheetText').textContent = auto ? X.auto : names(two2.map((p) => p.id));
     for (const b of $('sizes').children) {
-      const n = +b.dataset.n, d = store.play(cur, n);
-      b.querySelector('img').src = cur.src;
-      two(b.lastChild, ['span', n * n], store.isDone(cur, n) && ['span', ` ${X.star}`, 'star t' + n], d && ['small', `${X.going} ${placed(d.s)}`]);
+      const n = +b.dataset.n, d = !a && !auto && store.play(cur, n), cuts = b.querySelectorAll('.cut');
+      cuts.forEach((c, i) => { c.hidden = i >= two2.length; c.classList.toggle('q', !!auto); if (two2[i]) c.firstChild.src = two2[i].src; });
+      two(b.lastChild, ['span', both ? `${n * n}＋${n * n}` : n * n], !a && !auto && store.isDone(cur, n) && ['span', ` ${X.star}`, 'star t' + n], d && ['small', `${X.going} ${placed(d.s)}`]);
     }
   }
-  function resume({ p, n }) {
-    if (app.s && app.sp && !app.s.done && app.pic === p.id && app.s.n === n && app.s.groups.length) { full.enter().then(() => { touchedAt = now(); show(false); }); return; }   // いま開いている物なら、そのまま
-    const d = store.play(p, n);
-    if (d) play(p.id, n, 0, d);
+  function saved(mode) { const d = store.playSet(mode, Game.pictures); return d && { mode, pics: d.pics.map((p) => p.id), n: d.n, d }; }
+  const label = (e) => (e.mode === 'auto' && !e.d.seen ? X.secret : names(e.pics));   // 続きの名前。おまかせは、見るまで隠す
+  const pickAuto = (k, n) => Game.mystery.pick(Game.pictures, (p) => store.isDone(p, n), k).map((p) => p.id);
+  function resume({ mode, pics, n }) {
+    if (app.s && app.sp && !app.s.done && app.mode === mode && app.pics.join() === pics.join() && app.s.n === n && app.s.groups.length) { full.enter().then(() => { touchedAt = now(); show(false); }); return; }   // いま開いている物なら、そのまま
+    const d = mode === 'one' ? store.play(picOf(pics[0]), n) : store.playSet(mode, Game.pictures);
+    if (d) play(pics, n, { mode, load: d });
   }
 
   // ---- 飾れる壁 ----
@@ -1708,7 +1841,7 @@ button.on { background: #c8551b; color: #fff; }
   const wall = Game.wallView.create({ store, imgOf: (id) => $('pics').querySelector(`[data-pic="${id}"] img`), emit, onBack: () => show(true) });
   $('toWall').textContent = X.wall;
   $('toHang').textContent = X.hang;
-  $('toHang').onclick = () => full.enter().then(() => { show(true); wall.open(app.pic); });
+  $('toHang').onclick = () => full.enter().then(() => { show(true); wall.open(app.pics); });
   $('toWall').onclick = () => full.enter().then(() => wall.open());
 
   // ---- ボタン ----
@@ -1716,7 +1849,10 @@ button.on { background: #c8551b; color: #fff; }
   for (const p of Game.pictures) {
     const b = document.createElement('button'), im = new Image();
     im.src = p.src; im.alt = ''; b.append(im, p.title, document.createElement('small')); b.dataset.pic = p.id;
-    b.onclick = () => { app.next = p.id; choices(); $('sheet').hidden = false; };
+    b.onclick = () => {
+      if (app.mixing === p.id) { setMixing(null); return; }
+      app.next = p.id; app.auto = 0; choices(); $('sheet').hidden = false;
+    };
     $('pics').append(b);
   }
   for (const n of C.sizes) {
@@ -1725,14 +1861,29 @@ button.on { background: #c8551b; color: #fff; }
     // その数で切った絵を見せる（どれくらいの細かさか、数字を読まなくても分かるように）
     const cut = Game.cut.create(n, C.cut.sampleSeed), inner = [...cut.h.slice(1, n), ...cut.v.slice(1, n)].flat();
     const d = inner.map((e) => e.map(([x, y], i) => (i ? i % 3 === 1 ? 'C' : ' ' : 'M') + (x * 100).toFixed(2) + ' ' + (y * 100).toFixed(2)).join('')).join('');
-    b.innerHTML = `<span class="cut"><img alt=""><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg></span><span></span>`;
+    const one = `<span class="cut"><img alt=""><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg></span>`;
+    b.innerHTML = `<span class="cuts">${one}${one}</span><span></span>`;
     b.onclick = () => {
-      const p = picOf(app.next || app.pic);
-      if (!store.play(p, n)) { play(p.id, n); return; }
-      asked = { p, n }; $('askText').textContent = `${p.title}　${n * n}`; $('ask').hidden = false;
+      const id = app.next, mode = app.auto ? 'auto' : app.mixing ? 'mix' : 'one', pics = app.auto ? pickAuto(app.auto, n) : app.mixing ? [app.mixing, id] : [id];
+      const d = mode === 'one' && store.play(picOf(id), n), old = mode === 'one' ? d && { mode, pics, n, d } : saved(mode);
+      if (!old) { play(pics, n, { mode }); return; }
+      asked = { old, go: [pics, n, { mode }] };
+      two($('askText'), mode !== 'one' && ['small', X.before], ['span', label(old)], ['span', old.pics.map(() => old.n ** 2).join('＋')]); $('ask').hidden = false;
     };
     $('sizes').append(b);
   }
+  function setMixing(id) { app.mixing = id; choices(); $('sheet').hidden = true; }
+  $('mixGo').textContent = X.mix; $('mixStop').textContent = X.quit;
+  $('mixGo').onclick = () => setMixing(app.next);
+  $('mixStop').onclick = () => setMixing(null);
+  // おまかせ: 札は同じ物を使い、絵の代わりに「？」を出す
+  $('toAuto').textContent = X.auto;
+  $('toAuto').onclick = () => { app.mixing = null; app.auto = app.lastAuto || 1; choices(); $('sheet').hidden = false; };
+  for (const b of $('autoK').children) { b.textContent = X.count[b.dataset.k - 1]; b.onclick = () => { app.auto = app.lastAuto = +b.dataset.k; choices(); }; }
+  $('tellText').textContent = X.tell; $('tellYes').textContent = X.tellYes; $('tellNo').textContent = X.tellNo;
+  $('peek').addEventListener('click', () => { if (secret()) { I.reset(); $('tell').hidden = false; } });
+  $('tellYes').onclick = () => { app.seen = true; keep(); show(false); };
+  $('tellNo').onclick = () => { $('tell').hidden = true; };
   $('edge').textContent = X.edge;
   $('edge').onclick = () => { I.reset(); setEdge(!app.edge); };
   for (const [id, key, mod] of [['sound', 'audio', audio], ['haptics', 'haptics', haptics], ['full', 'full', full]]) {
@@ -1747,14 +1898,14 @@ button.on { background: #c8551b; color: #fff; }
   $('full').hidden = !canFull;
   $('quit').onclick = () => { I.reset(); keep(); show(true); };
   $('resume').onclick = () => resume(newest);
-  $('askGo').onclick = () => resume(asked);
-  $('askNew').onclick = () => play(asked.p.id, asked.n);
+  $('askGo').onclick = () => resume(asked.old);
+  $('askNew').onclick = () => play(...asked.go);
   $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
   $('ask').onclick = (e) => { if (e.target === $('ask')) $('ask').hidden = true; };
-  $('again').onclick = () => play(app.pic, app.s.n);
+  $('again').onclick = () => play(app.mode === 'auto' ? pickAuto(app.pics.length, app.s.n) : app.pics, app.s.n, { mode: app.mode });
   $('choose').onclick = () => show(true);
   $('guide').onclick = () => { app.guide = !app.guide; keep(); show(false); };
-  const peek = (on) => (e) => { e.preventDefault(); app.peek = on; dirty = true; $('peek').classList.toggle('on', on); };
+  const peek = (on) => (e) => { if (secret()) return; e.preventDefault(); app.peek = on; dirty = true; $('peek').classList.toggle('on', on); };
   $('peek').addEventListener('pointerdown', peek(true));
   for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('peek').addEventListener(e, peek(false));
   document.addEventListener('visibilitychange', () => { audio.setHidden(document.hidden); if (document.hidden) { I.reset(); wall.reset(); haptics.stop(); app.peek = false; $('peek').classList.remove('on'); keep(); } else back(); });
@@ -1776,7 +1927,8 @@ button.on { background: #c8551b; color: #fff; }
     if (q.has('hang')) ids.forEach((pic, i) => items.push(Game.wall.put(items, { pic, x: i * 0.3, y: [0.5, 0.3, 0.7][i % 3], size: [1, 2, 0, 1][i % 4], frame: C.sizes[i % 4] })));
     store.keepWall(items); choices(); wall.open();
   }
-  if (q.has('n')) start(app.pic, +q.get('n'), q.has('seed') ? +q.get('seed') : undefined);
+  // ?mix=<絵の名前> で 2 まい まぜる
+  if (q.has('n')) { const two = picOf(q.get('mix')); start(two ? [app.pics[0], two.id] : app.pics, +q.get('n'), { mode: two ? 'mix' : 'one', ...(q.has('seed') && { seed: +q.get('seed') }) }); }
 })();
 </script>
 <!-- sw --><script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register("../sw.js").catch(function () {}); });</script><!-- /sw --></body>
