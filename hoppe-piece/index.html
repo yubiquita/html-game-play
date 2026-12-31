@@ -62,6 +62,7 @@ button.on { background: #c8551b; color: #fff; }
 #more { grid-template-columns: 1fr; }
 #resume { min-height: 64px; font-size: 18px; line-height: 1.3; }
 #sets { margin-top: 28px; }
+#full { grid-column: 1 / 3; }
 #sets button { background: #b89d74; }
 #sets button.on { background: #fff6e2; color: inherit; }
 </style>
@@ -71,7 +72,7 @@ button.on { background: #c8551b; color: #fff; }
 <div id="bar"><button id="quit"></button><span id="left"></span><button id="guide"></button><button id="peek"></button></div>
 <button id="edge"></button>
 <div id="end" hidden><b id="endText"></b><button id="again"></button><button id="choose" class="on"></button></div>
-<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button></div></div>
+<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button><button id="full" hidden></button></div></div>
 <div id="sheet" hidden><div><b id="sheetText"></b><div id="sizes"></div></div></div>
 <div id="ask" hidden><div><b id="askText"></b><button id="askGo" class="on"></button><button id="askNew"></button></div></div>
 <script>
@@ -87,6 +88,7 @@ button.on { background: #c8551b; color: #fff; }
     bow: [-0.02, 0.02],          // 肩のふくらみ
     sampleSeed: 5,               // ピース数のボタンに見せる切り方の種
   },
+  full: { enabled: true, waitMs: 600 },   // 全画面。パズルを始めるときに入り、大きさが決まるまで長くてもこれだけ待つ
   board: { margin: 0.25 },       // 枠のまわりの仮置きの余白（枠の幅を 1 として）
   view: {
     pad: 10,                     // はじめの倍率で、枠の左右にあける幅
@@ -531,7 +533,7 @@ button.on { background: #c8551b; color: #fff; }
 <script>
 // 画面の文（ひらがなだけ）
 (window.Game = window.Game || {}).text = {
-  title: 'HOPPE PIECE', quit: 'やめる', guide: 'したえ', peek: 'みほん', resume: 'つづきから', done: 'できた！', pieces: 'ピース', edge: 'はしだけ', sound: 'おと', haptics: 'しんどう', on: 'オン', off: 'オフ', pull: 'うえへ ひっぱってね', zoom: '2ほんの ゆびで おおきく',
+  title: 'HOPPE PIECE', quit: 'やめる', guide: 'したえ', peek: 'みほん', resume: 'つづきから', done: 'できた！', pieces: 'ピース', edge: 'はしだけ', sound: 'おと', haptics: 'しんどう', full: 'ぜんがめん', on: 'オン', off: 'オフ', pull: 'うえへ ひっぱってね', zoom: '2ほんの ゆびで おおきく',
   going: 'つづき', fresh: 'はじめから', again: 'もういちど', choose: 'えらぶ', star: '★',
 };
 </script>
@@ -962,10 +964,25 @@ button.on { background: #c8551b; color: #fff; }
 
   // ---- 音と振動は、ここから一緒に配る ----
   const set0 = store.obj('settings');
-  for (const k of ['audio', 'haptics']) if (typeof set0[k] === 'boolean') C[k].enabled = set0[k];
+  for (const k of ['audio', 'haptics', 'full']) if (typeof set0[k] === 'boolean') C[k].enabled = set0[k];
   const audio = Game.audio.create(C), haptics = Game.haptics.create(C);
   const emit = (kind) => { audio.on(kind); haptics.on(kind); };
   for (const e of ['pointerdown', 'pointerup']) document.addEventListener(e, audio.unlock, true);
+
+  // ---- 全画面 ----
+  // 入るときは画面が動くので、パズルを始めるとき（画面が切り替わるとき）だけ。「戻る」で抜けたら、次に始めるまでそのまま。
+  // 使えない端末（iPhone など）では何もせず、入り切りのボタンも出さない
+  const canFull = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+  const full = {
+    setEnabled(on) { C.full.enabled = on; if (on) full.enter(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
+    enter() {   // 触れた操作の中で呼ぶ。大きさが決まってから始められるように、終わりを待てる
+      if (!canFull || !C.full.enabled || document.fullscreenElement) return Promise.resolve();
+      let p;
+      try { p = Promise.resolve(document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); } catch (e) { return Promise.resolve(); }
+      return Promise.race([p, new Promise((ok) => setTimeout(ok, C.full.waitMs))]);
+    },
+  };
+  const play = async (...a) => { await full.enter(); return start(...a); };
 
   // ---- 画面の大きさ ----
   const closedH = C.tray.grip + C.tray.row;
@@ -1317,9 +1334,9 @@ button.on { background: #c8551b; color: #fff; }
     }
   }
   function resume({ p, n }) {
-    if (app.s && app.sp && !app.s.done && app.pic === p.id && app.s.n === n && app.s.groups.length) { touchedAt = now(); show(false); return; }   // いま開いている物なら、そのまま
+    if (app.s && app.sp && !app.s.done && app.pic === p.id && app.s.n === n && app.s.groups.length) { full.enter().then(() => { touchedAt = now(); show(false); }); return; }   // いま開いている物なら、そのまま
     const d = store.play(p, n);
-    if (d) start(p.id, n, 0, d);
+    if (d) play(p.id, n, 0, d);
   }
 
   // ---- ボタン ----
@@ -1339,29 +1356,30 @@ button.on { background: #c8551b; color: #fff; }
     b.innerHTML = `<span class="cut"><img alt=""><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg></span><span></span>`;
     b.onclick = () => {
       const p = picOf(app.next || app.pic);
-      if (!store.play(p, n)) { start(p.id, n); return; }
+      if (!store.play(p, n)) { play(p.id, n); return; }
       asked = { p, n }; $('askText').textContent = `${p.title}　${n * n}`; $('ask').hidden = false;
     };
     $('sizes').append(b);
   }
   $('edge').textContent = X.edge;
   $('edge').onclick = () => { I.reset(); setEdge(!app.edge); };
-  for (const [id, key, mod] of [['sound', 'audio', audio], ['haptics', 'haptics', haptics]]) {
+  for (const [id, key, mod] of [['sound', 'audio', audio], ['haptics', 'haptics', haptics], ['full', 'full', full]]) {
     const label = () => { $(id).textContent = `${X[id]} ${C[key].enabled ? X.on : X.off}`; $(id).classList.toggle('on', C[key].enabled); };
     label();
     $(id).onclick = () => {
       mod.setEnabled(!C[key].enabled); label();
-      if (C[key].enabled) mod.on('frame');   // 入れたときに、効いたことを知らせる
-      store.set('settings', { audio: C.audio.enabled, haptics: C.haptics.enabled });
+      if (C[key].enabled && mod.on) mod.on('frame');   // 入れたときに、効いたことを知らせる
+      store.set('settings', { audio: C.audio.enabled, haptics: C.haptics.enabled, full: C.full.enabled });
     };
   }
+  $('full').hidden = !canFull;
   $('quit').onclick = () => { I.reset(); keep(); show(true); };
   $('resume').onclick = () => resume(newest);
   $('askGo').onclick = () => resume(asked);
-  $('askNew').onclick = () => start(asked.p.id, asked.n);
+  $('askNew').onclick = () => play(asked.p.id, asked.n);
   $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
   $('ask').onclick = (e) => { if (e.target === $('ask')) $('ask').hidden = true; };
-  $('again').onclick = () => start(app.pic, app.s.n);
+  $('again').onclick = () => play(app.pic, app.s.n);
   $('choose').onclick = () => show(true);
   $('guide').onclick = () => { app.guide = !app.guide; keep(); show(false); };
   const peek = (on) => (e) => { e.preventDefault(); app.peek = on; dirty = true; $('peek').classList.toggle('on', on); };
