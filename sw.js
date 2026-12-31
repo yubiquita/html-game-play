@@ -1,7 +1,7 @@
 // html-game のオフライン用。tools/list-page.mjs が作る（手で直さない）
 'use strict';
 const CACHE = 'html-game';
-const VERSION = "9179330dac4f";
+const VERSION = "dd6f5d9a0f91";
 const WAIT_MS = 4000;
 const URLS = ["./","hoppe-piece/","hoppe-piece/card.png?v=6f2d1a6c","hoppe-connect/","hoppe-connect/card.png?v=5c0b9f71","hoppe-word/","hoppe-word/card.png?v=c73a1b13","hoppe-walk/","hoppe-walk/card.png?v=c389428e","hoppe-clock/","hoppe-clock/card.png?v=1707c380","hoppe-bridge/","hoppe-bridge/card.png?v=cfc6aa56","hoppe-dive/","hoppe-dive/card.png?v=d10f4974","fever-tank/","fever-tank/card.png?v=72bc4fab"];
 const KEYS = new Set(URLS.map((u) => new URL(u, self.location).href));

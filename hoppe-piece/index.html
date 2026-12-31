@@ -9,9 +9,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="html-game">
 <meta property="og:locale" content="ja_JP">
-<meta name="description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。広告なし。">
+<meta name="description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta property="og:title" content="HOPPE PIECE">
-<meta property="og:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。広告なし。">
+<meta property="og:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta property="og:url" content="https://yubiquita.github.io/html-game-play/hoppe-piece/">
 <meta property="og:image" content="https://yubiquita.github.io/html-game-play/hoppe-piece/card.png?v=6f2d1a6c">
 <meta property="og:image:width" content="780">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="HOPPE PIECE">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="HOPPE PIECE">
-<meta name="twitter:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。広告なし。">
+<meta name="twitter:description" content="ハムスターの冒険を描いた 14 枚の絵を組むジグソーパズル。16・36・64・100 ピースから選べ、やさしい段は 5 歳から、100 ピースは大人もじっくり遊べる。つながったピースはまとめて動かせ、2 本指で拡大できる。時間制限はなく、途中でやめても続きから。完成した絵は額に入れて、長い壁に好きに並べて飾れる。広告なし。">
 <meta name="twitter:image" content="https://yubiquita.github.io/html-game-play/hoppe-piece/card.png?v=6f2d1a6c">
 <!-- /ogp -->
 <style>
@@ -39,7 +39,8 @@ button.on { background: #c8551b; color: #fff; }
 #pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 480px; margin: 0 auto 20px; }
 #pics button { padding: 6px; font-size: 15px; }
 #pics small { display: block; min-height: 20px; font-size: 13px; line-height: 20px; }
-.star { color: #c8551b; }
+.star { text-shadow: 1px 0 #3a2414, -1px 0 #3a2414, 0 1px #3a2414, 0 -1px #3a2414; letter-spacing: 2px; }
+.star.t4 { color: var(--t4); } .star.t6 { color: var(--t6); } .star.t8 { color: var(--t8); } .star.t10 { color: var(--t10); }
 #sheet { position: fixed; inset: 0; background: rgba(20,12,30,.55); display: flex; align-items: flex-end; }
 #sheet > div { width: 100%; max-height: 100%; overflow-y: auto; box-sizing: border-box; background: #d8c6a4; border-radius: 22px 22px 0 0; padding: 16px 16px 28px; text-align: center; font-size: 20px; }
 #sheet #sizes { margin: 12px auto 0; }
@@ -56,6 +57,7 @@ button.on { background: #c8551b; color: #fff; }
 #sizes small, #resume small { display: block; font-size: 13px; }
 #end { position: fixed; left: 16px; right: 16px; bottom: 28px; max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #end b { grid-column: 1 / 3; text-align: center; font-size: 26px; }
+#toHang { grid-column: 1 / 3; }
 #end button, #ask button { min-height: 60px; font-size: 18px; }
 #ask { position: fixed; inset: 0; background: rgba(20,12,30,.55); display: grid; place-items: center; }
 #ask > div { width: min(300px, 80vw); background: #d8c6a4; border-radius: 18px; padding: 20px; display: grid; gap: 12px; text-align: center; }
@@ -65,16 +67,47 @@ button.on { background: #c8551b; color: #fff; }
 #full { grid-column: 1 / 3; }
 #sets button { background: #b89d74; }
 #sets button.on { background: #fff6e2; color: inherit; }
+#toWall { min-height: 52px; font-size: 18px; }
+#wall { position: fixed; inset: 0; overflow: hidden; background: #7d654a; }
+#wallBar { position: absolute; inset: 0 0 auto 0; height: 48px; padding: 2px 8px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; background: #7d654a; }
+#wallBox { position: absolute; left: 0; right: 0; top: 48px; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; overscroll-behavior: none; }
+#wallBox::-webkit-scrollbar { display: none; }
+#wallIn { position: relative; height: 100%; background: linear-gradient(#0000 97.6%, #8a6d4b 97.6%, #a88a62 98.2%), repeating-linear-gradient(90deg, #dccbab 0 40px, #d6c4a1 40px 80px); }
+.hung, .slot { position: absolute; left: 0; top: 0; box-sizing: border-box; will-change: transform; }
+.hung[data-frame="4"], .slot[data-frame="4"] { --a: var(--t4); --b: var(--l4); --c: var(--d4); }
+.hung[data-frame="6"], .slot[data-frame="6"] { --a: var(--t6); --b: var(--l6); --c: var(--d6); }
+.hung[data-frame="8"], .slot[data-frame="8"] { --a: var(--t8); --b: var(--l8); --c: var(--d8); }
+.hung[data-frame="10"], .slot[data-frame="10"] { --a: var(--t10); --b: var(--l10); --c: var(--d10); }
+.hung, .slot { background: linear-gradient(135deg, var(--b), var(--a) 30% 65%, var(--c)); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--c), 0 3px 6px rgba(40,24,10,.45); }
+.slot { padding: 5px; }
+.hung canvas, .slot canvas { display: block; width: 100%; height: 100%; background: #cdb991; box-shadow: 0 0 0 1px var(--c); }
+.hung.held { z-index: 3; box-shadow: inset 0 0 0 1px var(--c), 0 14px 18px rgba(40,24,10,.4); pointer-events: none; }
+#wallTray { position: absolute; inset: auto 0 0 0; height: 100px; background: #7d654a; border-top: 3px solid #5f4b36; box-sizing: border-box; overflow: hidden; }
+#wallAll { position: absolute; inset: 0; display: grid; place-items: center; color: #fff6e2; }
+#wallText { position: absolute; inset: 48px 24px 0; display: grid; place-items: center; text-align: center; font-size: 20px; line-height: 1.7; word-break: keep-all; }
+#wallTop { position: absolute; inset: 48px 0 0 0; touch-action: none; z-index: 2; }
+#wallCard { position: absolute; inset: 48px 0 0 0; z-index: 4; display: flex; align-items: flex-end; }
+#wallCard > div { width: 100%; box-sizing: border-box; background: #d8c6a4; border-top: 3px solid #5f4b36; border-radius: 18px 18px 0 0; padding: 12px 16px 16px; display: grid; gap: 10px; box-shadow: 0 -6px 16px rgba(40,24,10,.35); }
+#wallSizes, #wallFrames { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+#wallCard button { min-height: 56px; padding: 0; display: grid; place-items: center; }
+#wallCard button.on { background: #fff6e2; color: inherit; box-shadow: 0 0 0 4px #c8551b; }
+#wallCard i { display: block; border-radius: 3px; background: #7d654a; }
+#wallCard .slot { position: static; display: grid; place-items: center; width: 60px; height: 40px; padding: 0; }
+#wallCard .slot span { background: #fff6e2; border-radius: 2px; padding: 0 6px; font-size: 15px; line-height: 24px; }
+.hung.sel { outline: 4px solid #c8551b; outline-offset: 3px; }
+#wallBig { position: absolute; inset: 0; z-index: 5; background: #2e2118; display: grid; place-items: center; }
+#wallBig img { display: block; width: min(100vw, 100%); max-height: 100%; aspect-ratio: 1; object-fit: contain; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="top"></canvas>
 <div id="bar"><button id="quit"></button><span id="left"></span><button id="guide"></button><button id="peek"></button></div>
 <button id="edge"></button>
-<div id="end" hidden><b id="endText"></b><button id="again"></button><button id="choose" class="on"></button></div>
-<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button><button id="full" hidden></button></div></div>
+<div id="end" hidden><b id="endText"></b><button id="toHang" class="on"></button><button id="again"></button><button id="choose"></button></div>
+<div id="pick"><h1 id="title"></h1><div id="more"><button id="resume" class="on" hidden></button><button id="toWall"></button></div><div id="pics"></div><div id="sets"><button id="sound"></button><button id="haptics"></button><button id="full" hidden></button></div></div>
 <div id="sheet" hidden><div><b id="sheetText"></b><div id="sizes"></div></div></div>
 <div id="ask" hidden><div><b id="askText"></b><button id="askGo" class="on"></button><button id="askNew"></button></div></div>
+<div id="wall" hidden><div id="wallBox"><div id="wallIn"></div></div><b id="wallText"></b><div id="wallTray"><b id="wallAll"></b></div><div id="wallTop"></div><div id="wallCard" hidden><div><div id="wallSizes"></div><div id="wallFrames"></div></div></div><div id="wallBar"><button id="wallBack"></button><button id="wallEdit"></button></div><div id="wallBig" hidden><img alt=""></div></div>
 <script>
 // 数字はここに集める。長さは、とくに書かなければ CSS ピクセル。盤の座標は枠の幅を 1 とする
 (window.Game = window.Game || {}).config = {
@@ -114,6 +147,14 @@ button.on { background: #c8551b; color: #fff; }
     tiny: 36,                    // 引き出してもこれだけしか動かさずに離したら、トレイへ戻す
     cell: 46, slot: 76, friction: 0.0035, minV: 0.02, above: 6,
   },   // above: 流していても、指がトレイのこれだけ上へ抜けたらピースが出てくる
+  wall: {                        // 飾れる壁（設計書③-1）。長さは壁の高さを 1 とする
+    sizes: [0.2, 0.31, 0.46], start: 1,   // 額を含む外側の一辺（小・中・大）と、はじめの大きさ
+    border: 0.07,                // 額の太さ（外側の一辺に対して）
+    gap: 0.04, min: 0.015,       // 寄るときの隣との間隔。これより狭いと、重なったとみなす
+    near: 0.5, edge: 0.03,       // 寄る相手にする絵までのすき間。壁の上下と左にあける幅
+    tol: 18,                     // 寄る範囲（CSS ピクセル）
+    tray: { h: 100, cell: 64, slot: 80, pad: 8 },
+  },
   audio: {
     enabled: true, volume: 0.8, keepAlive: { hz: 30, vol: 0.0008 },
     scale: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], resetMs: 9000,   // 五音音階（半音）。この間はめないと、はじめの高さへ戻る
@@ -136,6 +177,7 @@ button.on { background: #c8551b; color: #fff; }
   look: {
     board: '#d8c6a4', frame: '#c2ab84', frameLine: '#a08a64', tray: '#7d654a', trayLine: '#5f4b36', grip: '#f3e3c0', gripMark: '#5a3a1e',
     guide: 0.28,                 // したえの濃さ
+    tier: { 4: ['#8a5a30', '#b07f4c', '#5a3517'], 6: ['#d27c46', '#f0ae80', '#8c4620'], 8: ['#c3ccd4', '#f2f6f9', '#7d8993'], 10: ['#f0bd2c', '#ffe58a', '#a87408'] },   // 額と★: 木・銅・銀・金の [地, 明るい所, 暗い所]
     maxDpr: 3, maxFixed: 1600,   // 固定された絵を焼く大きさの上限（画素）
   },
 };
@@ -397,6 +439,8 @@ button.on { background: #c8551b; color: #fff; }
       obj, set,
       play: (pic, n) => unpack(get(name(pic.id, n)), n, pic.version),
       keep: (pic, n, s, more) => set(name(pic.id, n), pack(s, { ...more, ver: pic.version })),
+      wall: (pics) => Game.wall.clean(get('wall'), pics, obj('done')),
+      keepWall: (items) => set('wall', { v: 1, items }),
       drop: (pic, n) => set(name(pic.id, n), null),
       isDone: (pic, n) => obj('done')[`${pic.id}.${n}`] === true,
       finish(pic, n) { set('done', { ...obj('done'), [`${pic.id}.${n}`]: true }); set(name(pic.id, n), null); },
@@ -404,6 +448,78 @@ button.on { background: #c8551b; color: #fff; }
   }
 
   Game.save = { pack, unpack, create };
+})();
+</script>
+<script>
+// 飾れる壁の、並ぶ決まり（設計書③-1 の 5・7）。DOM に触らない。長さは壁の高さを 1 とする
+// 掛けた絵 = { pic, x, y（真ん中）, size（0〜2）, frame（組んだときの 1 辺の数。額の種類） }
+(function () {
+  const Game = (window.Game = window.Game || {});
+  const EPS = 1e-6;
+  const half = (it, cfg = Game.config.wall) => cfg.sizes[it.size] / 2;
+  const nearest = (v, list, tol) => list.reduce((b, t) => (Math.abs(t - v) < Math.abs(b - v) - EPS || b === null ? (Math.abs(t - v) <= tol + EPS ? t : b) : b), null);
+
+  // 壁の上下と左の外へ出ないように
+  function inside(it, cfg = Game.config.wall) {
+    const h = half(it, cfg), m = cfg.edge;
+    return { ...it, x: Math.max(it.x, h + m), y: Math.min(Math.max(it.y, h + m), 1 - h - m) };
+  }
+  const hits = (a, b, cfg = Game.config.wall) => {
+    const d = half(a, cfg) + half(b, cfg) + cfg.min - EPS;
+    return Math.abs(a.x - b.x) < d && Math.abs(a.y - b.y) < d;
+  };
+
+  // 近くの絵の高さ・間隔へ寄せる。縦と横は別々に、tol の中でいちばん近いものへ
+  function snap(items, it, tol, cfg = Game.config.wall) {
+    const h = half(it, cfg), ys = [0.5], xs = [], near = items.filter((o) => Math.abs(o.x - it.x) - h - half(o, cfg) <= cfg.near);
+    for (const o of near) { const k = half(o, cfg); ys.push(o.y, o.y - k + h, o.y + k - h, o.y - k - cfg.gap - h, o.y + k + cfg.gap + h); }
+    const y = nearest(it.y, ys, tol) ?? it.y;
+    for (const o of near) {
+      const k = half(o, cfg);
+      if (Math.abs(o.y - y) < h + k) xs.push(o.x - k - cfg.gap - h, o.x + k + cfg.gap + h);   // 横に並ぶ
+      else xs.push(o.x, o.x - k + h, o.x + k - h);                                            // 上下に並ぶ
+    }
+    return { ...it, x: nearest(it.x, xs, tol) ?? it.x, y };
+  }
+
+  // ほかの絵と重なるなら、いちばん近い空いた所へ。右端の絵の先は必ず空いているので、必ず見つかる
+  function free(items, it, cfg = Game.config.wall) {
+    const ok = (p) => !items.some((o) => hits(p, o, cfg));
+    if (ok(it)) return it;
+    const h = half(it, cfg), xs = [it.x], ys = [it.y, h + cfg.edge, 1 - h - cfg.edge];
+    for (const o of items) { const d = half(o, cfg) + h + cfg.gap; xs.push(o.x - d, o.x + d); ys.push(o.y - d, o.y + d); }
+    let best = null, len = Infinity;
+    for (const x of xs) for (const y of ys) {
+      const p = inside({ ...it, x, y }, cfg), d = Math.hypot(p.x - it.x, p.y - it.y);
+      if (d < len && ok(p)) { best = p; len = d; }
+    }
+    return best;
+  }
+
+  // 離した所から、掛かる所を決める。items に it と同じ絵が入っていてもよい
+  function put(items, it, tol = 0, cfg = Game.config.wall) {
+    const rest = items.filter((o) => o.pic !== it.pic), p = inside(it, cfg);
+    return free(rest, tol ? inside(snap(rest, p, tol, cfg), cfg) : p, cfg);
+  }
+  const width = (items, view, cfg = Game.config.wall) => items.reduce((m, o) => Math.max(m, o.x + half(o, cfg)), 0) + view;
+
+  // ---- 額と保存 ----
+  const earned = (done, pic) => Game.config.sizes.filter((n) => done[`${pic}.${n}`] === true);
+  const best = (done, pic) => earned(done, pic).at(-1) || null;
+  // 読んだ物を検める。おかしい絵だけ外し、残りは生かす
+  function clean(d, pics, done) {
+    const out = [];
+    if (!d || d.v !== 1 || !Array.isArray(d.items)) return out;
+    for (const q of d.items) {
+      if (!q || !pics.includes(q.pic) || out.some((o) => o.pic === q.pic) || !best(done, q.pic)) continue;
+      if (!Number.isFinite(q.x) || !Number.isFinite(q.y) || Math.abs(q.x) > 1000 || !Game.config.wall.sizes[q.size]) continue;
+      const frame = earned(done, q.pic).includes(q.frame) ? q.frame : best(done, q.pic);
+      out.push(put(out, { pic: q.pic, x: q.x, y: q.y, size: q.size, frame }));
+    }
+    return out;
+  }
+
+  Game.wall = { half, inside, hits, snap, free, put, width, earned, best, clean };
 })();
 </script>
 <script>
@@ -535,6 +651,7 @@ button.on { background: #c8551b; color: #fff; }
 (window.Game = window.Game || {}).text = {
   title: 'HOPPE PIECE', quit: 'やめる', guide: 'したえ', peek: 'みほん', resume: 'つづきから', done: 'できた！', pieces: 'ピース', edge: 'はしだけ', sound: 'おと', haptics: 'しんどう', full: 'ぜんがめん', on: 'オン', off: 'オフ', pull: 'うえへ ひっぱってね', zoom: '2ほんの ゆびで おおきく',
   going: 'つづき', fresh: 'はじめから', again: 'もういちど', choose: 'えらぶ', star: '★',
+  wall: 'かべ', back: 'もどる', hang: 'かざる', wallDone: 'できた', wallEmpty: 'えを かんせい させると ここに かざれるよ', wallAll: 'ぜんぶ かざったよ',
 };
 </script>
 <script>
@@ -643,8 +760,9 @@ button.on { background: #c8551b; color: #fff; }
       v.connect(out);
       src.stop(at + a + dec + 0.05);
     }
-    function on(kind) {
-      const parts = A.sfx[kind], semi = parts && parts.some((p) => p.note) ? next(performance.now()) : 0;
+    // flat: 音階を上げず、いつもはじめの高さで鳴らす（壁に飾るとき）
+    function on(kind, flat = false) {
+      const parts = A.sfx[kind], semi = !flat && parts && parts.some((p) => p.note) ? next(performance.now()) : 0;
       if (!A.enabled || !ac || hidden || ac.state !== 'running' || !parts) return false;
       for (const p of parts) part(ac.currentTime, p, semi);
       return true;
@@ -933,6 +1051,252 @@ button.on { background: #c8551b; color: #fff; }
 })();
 </script>
 <script>
+// 飾れる壁の画面（設計書③-1）。眺める間はブラウザの横スクロールだけ。飾る間は透明な層 #wallTop をかぶせ、input.js で指を受ける
+// create({ store, imgOf, emit, onBack }) → { open(first), close, reset, layout, back }。imgOf(id) = 読みこみ済みの元の絵
+(function () {
+  const Game = (window.Game = window.Game || {});
+
+  function create({ store, imgOf, emit, onBack }) {
+    const C = Game.config, K = C.wall, W = Game.wall, X = Game.text, pics = Game.pictures.map((p) => p.id);
+    const $ = (id) => document.getElementById(id), now = () => performance.now();
+    const root = $('wall'), box = $('wallBox'), inn = $('wallIn'), tray = $('wallTray'), top = $('wallTop');
+    let items = [], edit = false, card = null, first = null, held = null, H = 1, full = 1, vw = 0, tx = 0, raf = 0, last = 0;
+    const fling = { on: null, v: 0, t: 0 };        // 指を離したあとも流れる物（'tray' か 'wall'）と速さ
+    const els = new Map(), slots = new Map();      // 絵の名前 → 壁の要素 / トレイの要素
+
+    const waiting = () => { const l = pics.filter((id) => W.best(store.obj('done'), id) && !items.some((o) => o.pic === id) && (!held || held.pic !== id)); return first && l.includes(first) ? [first, ...l.filter((id) => id !== first)] : l; };
+    const trayTop = () => C.bar.h + H, trayMax = () => Math.max(0, waiting().length * K.tray.slot + K.tray.pad * 2 - vw);
+    const dpr = () => Math.min(window.devicePixelRatio || 1, C.look.maxDpr);
+
+    // ---- 絵。必要な画素に縮めた物を、1 枚ずつ作る ----
+    const queue = []; let busy = false;
+    function want(cv, id, px) { px = Math.round(px); if (cv.px >= px * 0.95) return; cv.px = px; queue.push([cv, id, px]); if (!busy) work(); }
+    async function work() {
+      busy = true;
+      while (queue.length) {
+        const [cv, id, px] = queue.shift(), im = imgOf(id);
+        try { await im.decode(); } catch (e) { cv.px = 0; continue; }
+        if (px !== cv.px) continue;
+        cv.width = cv.height = px;
+        const g = cv.getContext('2d', { willReadFrequently: true });   // 画面の外で中身を捨てられないように
+        g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, px, px);
+        cv.classList.add('ok');
+        await new Promise(requestAnimationFrame);
+      }
+      busy = false;
+    }
+    function make(cls, id) { const e = document.createElement('div'), cv = document.createElement('canvas'); e.className = cls; e.dataset.pic = id; cv.px = 0; e.append(cv); return e; }
+
+    // 壁の要素を (真ん中の x, y) に置く。h = 壁の高さの px
+    function set(e, it, x, y, slide = false) {
+      const s = K.sizes[it.size] * H, b = Math.max(3, s * K.border);
+      e.style.transition = slide ? `all ${C.hold.slideMs}ms ease-out` : 'none';
+      e.style.width = e.style.height = s + 'px'; e.style.padding = b + 'px';
+      e.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px)`;
+      e.dataset.frame = it.frame;
+    }
+    const sharp = (it) => want(els.get(it.pic).firstChild, it.pic, K.sizes[it.size] * full * (1 - K.border * 2) * dpr());
+    function near() {   // 見えている所の前後 1 画面だけ、絵を用意する
+      for (const it of items) if (Math.abs(it.x * H - box.scrollLeft - vw / 2) < vw * 1.5 + H * 0.3) sharp(it);
+    }
+    const size = () => { inn.style.width = Math.max(vw, W.width(items, vw / H) * H) + 'px'; };
+    function el(id) { if (!els.has(id)) els.set(id, make('hung', id)); return els.get(id); }
+
+    function draw() {
+      $('wallEdit').textContent = edit ? X.wallDone : X.hang; $('wallEdit').classList.toggle('on', edit);
+      $('wallEdit').hidden = !items.length && !waiting().length;
+      $('wallText').textContent = X.wallEmpty; $('wallText').hidden = !$('wallEdit').hidden;
+      top.hidden = tray.hidden = !edit;
+      size();
+      for (const [id, e] of els) if (!items.some((o) => o.pic === id) && !(held && held.pic === id)) e.remove();
+      for (const it of items) { const e = el(it.pic); if (e.parentNode !== inn) inn.append(e); set(e, it, it.x * H, it.y * H); }
+      near();
+      if (edit) drawTray();
+    }
+    function drawTray() {
+      const l = waiting(), T = K.tray;
+      tx = Math.min(Math.max(tx, 0), trayMax());
+      for (const [id, e] of slots) if (!l.includes(id)) e.remove();
+      l.forEach((id, i) => {
+        if (!slots.has(id)) { const e = make('slot', id); e.style.width = e.style.height = T.cell + 'px'; slots.set(id, e); want(e.firstChild, id, T.cell * dpr()); }
+        const e = slots.get(id);
+        e.dataset.frame = W.best(store.obj('done'), id);
+        if (e.parentNode !== tray) tray.append(e);
+        e.style.transform = `translate(${T.pad + i * T.slot + (T.slot - T.cell) / 2 - tx}px, ${(T.h - T.cell) / 2}px)`;
+      });
+      $('wallAll').textContent = X.wallAll; $('wallAll').hidden = l.length > 0 || !!held;
+    }
+
+    // ---- 大きさと額の札。変えるとすぐ壁に出る ----
+    function pickCard(id) {
+      card = id;
+      for (const [k, e] of els) e.classList.toggle('sel', k === id);
+      $('wallCard').hidden = !id;
+      if (!id) return;
+      const it = items.find((o) => o.pic === id), h = W.half(it) * H, x = it.x * H - box.scrollLeft;
+      if (x < h || x > vw - h) box.scrollLeft = it.x * H - vw / 2;
+      const button = (on, kid, change) => { const b = document.createElement('button'); b.append(kid); b.classList.toggle('on', on); b.onclick = () => alter(change); return b; };
+      $('wallSizes').replaceChildren(...K.sizes.map((s, i) => { const e = document.createElement('i'); e.style.width = e.style.height = s * 80 + 'px'; const b = button(it.size === i, e, { size: i }); b.dataset.size = i; return b; }));
+      $('wallFrames').replaceChildren(...W.earned(store.obj('done'), id).map((n) => { const e = document.createElement('div'), t = document.createElement('span'); e.className = 'slot'; e.dataset.frame = n; t.textContent = n * n; e.append(t); const b = button(it.frame === n, e, { frame: n }); b.dataset.n = n; return b; }));
+    }
+    function alter(change) {
+      const old = items.find((o) => o.pic === card), it = W.put(items, { ...old, ...change });
+      items = items.map((o) => (o === old ? it : o));
+      size(); set(els.get(card), it, it.x * H, it.y * H, true); sharp(it); save(); emit('pick');
+      pickCard(card);
+    }
+
+    // ---- 大きさ。左右の見ている所は変えない ----
+    function layout() {
+      if (root.hidden) return;
+      const mid = (box.scrollLeft + vw / 2) / H;
+      vw = root.clientWidth; full = root.clientHeight - C.bar.h; H = full - (edit ? K.tray.h : 0);
+      box.style.height = H + 'px';
+      draw();
+      box.scrollLeft = mid * H - vw / 2;
+      near();
+    }
+    function mode(on) { I.reset(); pickCard(null); fling.on = null; edit = on; tx = 0; layout(); }
+
+    // ---- 持つ ----
+    const save = () => store.keepWall(items);
+    function lift(it, from, px, py, ox, oy) {   // ox, oy: 絵の真ん中から見た、触れた所
+      held = { ...it, from, px, py, ox, oy, sx: px, sy: py, t0: now(), old: from === 'wall' ? it : null, armed: false };
+      const e = el(it.pic);
+      root.append(e); e.classList.add('held');
+      const cv = e.firstChild, th = slots.get(it.pic);
+      if (!cv.px && th && th.firstChild.classList.contains('ok')) { cv.width = cv.height = th.firstChild.width; cv.getContext('2d', { willReadFrequently: true }).drawImage(th.firstChild, 0, 0); cv.classList.add('ok'); }
+      sharp(it); place(); run(); emit('pick');
+    }
+    const upK = () => { const k = Math.min(1, (now() - held.t0) / C.hold.liftMs); return 1 - (1 - k) ** 3; };
+    const at = () => [held.px - held.ox, held.py - held.oy - C.hold.lift * upK()];
+    function place() { const [x, y] = at(); set(els.get(held.pic), held, x, y); }
+    // 離した所（画面の x, y）から、壁の中の場所へ寄る
+    function land(it, x, y) {
+      const e = els.get(it.pic);
+      e.classList.remove('held');
+      size();   // 右へ伸びた分を先に広げる
+      inn.append(e);
+      set(e, it, x + box.scrollLeft, y - C.bar.h); e.getBoundingClientRect();
+      set(e, it, it.x * H, it.y * H, true);
+    }
+    function cancel() {
+      if (!held) return;
+      const p = held, [x, y] = at();
+      held = null;
+      if (p.old) land(p.old, x, y); else { els.get(p.pic).classList.remove('held'); els.get(p.pic).remove(); }
+      drawTray();
+    }
+    function release(moved) {
+      if (!held) return;
+      const p = held, [x, y] = at();
+      if (!moved && p.old) { cancel(); pickCard(p.pic); return; }
+      if (!moved || (p.from === 'tray' && Math.hypot(p.px - p.sx, p.py - p.sy) < C.tray.tiny)) { cancel(); return; }
+      if (p.py > trayTop()) {   // トレイへ戻す
+        held = null; items = items.filter((o) => o.pic !== p.pic);
+        els.get(p.pic).classList.remove('held'); els.get(p.pic).remove();
+        const i = waiting().indexOf(p.pic) * K.tray.slot;
+        tx = Math.min(Math.max(tx, i + K.tray.slot + K.tray.pad * 2 - vw), i);
+      } else {
+        held = null;
+        const it = W.put(items, { pic: p.pic, x: (x + box.scrollLeft) / H, y: (y - C.bar.h) / H, size: p.size, frame: p.frame }, K.tol / H);
+        items = items.filter((o) => o.pic !== p.pic).concat(it);
+        if (first === p.pic) first = null;
+        land(it, x, y);
+        setTimeout(() => emit('frame', true), C.snap.hitMs);   // 寄る動きが着くころに
+      }
+      size(); drawTray(); save();
+    }
+
+    // ---- 流れ続ける・端で動く。用があるときだけ回す ----
+    function run() { if (!raf) { last = now(); raf = requestAnimationFrame(step); } }
+    function step(t) {
+      const dt = Math.min(50, Math.max(0, t - last)); last = t; raf = 0;
+      let more = false;
+      if (held) {
+        // 端へ寄せると壁が動く。端で持ち上げた直後は、一度内側へ入るまで動かさない
+        const e = C.hold.pan, a = held.px < e ? -1 : held.px > vw - e ? 1 : 0;
+        if (!a) held.armed = true;
+        if (a && held.armed && held.py < trayTop()) {
+          const w = Math.max(vw, (box.scrollLeft + vw * 2));
+          if (a > 0 && inn.offsetWidth < w) inn.style.width = w + 'px';
+          box.scrollLeft += Math.sign(a) * Math.max(1, Math.round(C.hold.panSpeed * dt / 1000)); near();
+        }
+        place(); more = true;
+      } else if (fling.on && !fling.drag) {
+        const d = fling.v * dt;
+        fling.v *= Math.exp(-C.tray.friction * dt);
+        if (fling.on === 'tray') { tx += d; drawTray(); } else { fling.r = (fling.r || 0) + d; const q = Math.trunc(fling.r); fling.r -= q; box.scrollLeft += q; }
+        if (Math.abs(fling.v) > C.tray.minV) more = true; else fling.on = null;
+      }
+      if (more) run();
+    }
+    function flow(on, dx) {
+      const t = now(), dt = Math.max(1, t - fling.t);
+      if (fling.on !== on) { fling.on = on; fling.v = 0; }
+      fling.v = fling.v * 0.6 - (dx / dt) * 0.4; fling.t = t; fling.drag = true;
+      if (on === 'tray') { tx -= dx; drawTray(); } else box.scrollLeft -= dx;
+    }
+    function drop() { if (!fling.on) return; fling.drag = false; fling.r = 0; if (now() - fling.t > 80) fling.on = null; else run(); }
+
+    let grab = null;
+    const I = Game.input.create(top, {
+      down(x, y) {
+        fling.on = null; grab = null;
+        if (y >= trayTop()) {
+          const T = K.tray, i = Math.floor((x + tx - T.pad) / T.slot), id = waiting()[i];
+          if (id && x + tx >= T.pad) grab = { id, dx: (x + tx - T.pad - (i + 0.5) * T.slot) / T.cell, dy: (y - trayTop() - T.h / 2) / T.cell };
+          return 'tray';
+        }
+        const bx = (x + box.scrollLeft) / H, by = (y - C.bar.h) / H, it = items.find((o) => Math.abs(o.x - bx) <= W.half(o) && Math.abs(o.y - by) <= W.half(o));
+        if (!it) return 'pan';
+        lift(it, 'wall', x, y, (bx - it.x) * H, (by - it.y) * H);
+        return 'hold';
+      },
+      move(x, y) { held.px = x; held.py = y; place(); },
+      pull(x, y) {
+        if (!grab) return false;
+        const { id, dx, dy } = grab, s = K.sizes[K.start] * H, lim = (d) => Math.min(Math.max(d, -0.5), 0.5) * s;
+        grab = null;
+        lift({ pic: id, x: 0, y: 0, size: K.start, frame: W.best(store.obj('done'), id) }, 'tray', x, y, lim(dx), lim(dy));
+        drawTray();
+        return true;
+      },
+      above: (y) => y < trayTop() - C.tray.above,
+      up: release, cancel,
+      scroll(dx) { flow('tray', dx); }, scrollEnd: drop,
+      pan(dx) { flow('wall', dx); },
+      idle() { if (fling.on === 'wall') drop(); },
+      tap() {}, pinch() {}, grip() {}, gripEnd() {},
+    });
+
+    box.addEventListener('scroll', near, { passive: true });
+    $('wallBack').onclick = () => { close(); onBack(); };
+    $('wallEdit').onclick = () => mode(!edit);
+    $('wallCard').onpointerdown = (e) => { if (e.target === $('wallCard')) pickCard(null); };   // click だと、札を開いた指のクリックで閉じてしまう
+    // 眺めているときに触れると、大きく見える
+    inn.addEventListener('click', (e) => { const t = !edit && e.target.closest('.hung'); if (t) { $('wallBig').firstChild.src = imgOf(t.dataset.pic).src; $('wallBig').hidden = false; } });
+    $('wallBig').onclick = () => { $('wallBig').hidden = true; };
+
+    // id: いま完成した絵。まだ掛けていなければトレイの先頭に、掛けてあればそこまで流して札を開く
+    function open(id = null) {
+      items = store.wall(pics); first = id; held = null; tx = 0; H = 1; vw = 0;
+      $('wallBack').textContent = X.back;
+      root.hidden = false;
+      edit = !!id || (waiting().length > 0 && !items.length);
+      box.scrollLeft = 0; layout(); box.scrollLeft = 0; near();
+      pickCard(items.some((o) => o.pic === id) ? id : null);
+    }
+    function close() { I.reset(); pickCard(null); $('wallBig').hidden = true; fling.on = null; root.hidden = true; }
+    // 画面に戻ったとき: 捨てられた絵があっても出るように、作り直す
+    function back() { if (root.hidden) return; for (const m of [els, slots]) for (const e of m.values()) e.firstChild.px = 0; for (const [id, e] of slots) want(e.firstChild, id, K.tray.cell * dpr()); near(); }
+    return { open, close, layout, back, reset: () => I.reset(), isOpen: () => !root.hidden, look: () => ({ items, edit, card, held, H, tx, vw, scroll: box.scrollLeft, waiting: waiting(), trayTop: trayTop() }) };
+  }
+
+  Game.wallView = { create };
+})();
+</script>
+<script>
 // 画面の流れと、部品をつなぐ所
 (function () {
   const Game = window.Game, C = Game.config, B = Game.board, V = Game.view, X = Game.text;
@@ -956,7 +1320,7 @@ button.on { background: #c8551b; color: #fff; }
 
   // ---- 保存 ----
   let storage = null;
-  try { if (!q.has('nosave')) storage = localStorage; } catch (e) { /* 保存できない端末 */ }
+  try { if (!q.has('nosave') && !q.has('wall')) storage = localStorage; } catch (e) { /* 保存できない端末 */ }
   const store = Game.save.create(storage), picOf = (id) => Game.pictures.find((p) => p.id === id);
   function keep() {   // まだ 1 つも出していないときは、前の続きを残しておく
     if (app.s && !app.s.done && app.s.groups.length) store.keep(picOf(app.pic), app.s.n, app.s, { seed: app.seed, guide: app.guide, t: Date.now() });
@@ -966,7 +1330,7 @@ button.on { background: #c8551b; color: #fff; }
   const set0 = store.obj('settings');
   for (const k of ['audio', 'haptics', 'full']) if (typeof set0[k] === 'boolean') C[k].enabled = set0[k];
   const audio = Game.audio.create(C), haptics = Game.haptics.create(C);
-  const emit = (kind) => { audio.on(kind); haptics.on(kind); };
+  const emit = (kind, flat) => { audio.on(kind, flat); haptics.on(kind); };
   for (const e of ['pointerdown', 'pointerup']) document.addEventListener(e, audio.unlock, true);
 
   // ---- 全画面 ----
@@ -1323,14 +1687,14 @@ button.on { background: #c8551b; color: #fff; }
     $('resume').hidden = !newest;
     if (newest) two($('resume'), ['span', X.resume], ['small', `${newest.p.title}　${placed(newest.d.s)}`]);
     for (const b of $('pics').children) {
-      const p = picOf(b.dataset.pic), stars = C.sizes.filter((n) => store.isDone(p, n)).length;
-      two(b.lastChild, stars && ['span', X.star.repeat(stars) + ' ', 'star'], saves.has(p.id) && ['span', X.going]);
+      const p = picOf(b.dataset.pic), stars = C.sizes.filter((n) => store.isDone(p, n));
+      two(b.lastChild, ...stars.map((n) => ['span', X.star, 'star t' + n]), saves.has(p.id) && ['span', X.going]);
     }
     $('sheetText').textContent = cur.title;
     for (const b of $('sizes').children) {
       const n = +b.dataset.n, d = store.play(cur, n);
       b.querySelector('img').src = cur.src;
-      two(b.lastChild, ['span', n * n], store.isDone(cur, n) && ['span', ` ${X.star}`, 'star'], d && ['small', `${X.going} ${placed(d.s)}`]);
+      two(b.lastChild, ['span', n * n], store.isDone(cur, n) && ['span', ` ${X.star}`, 'star t' + n], d && ['small', `${X.going} ${placed(d.s)}`]);
     }
   }
   function resume({ p, n }) {
@@ -1338,6 +1702,14 @@ button.on { background: #c8551b; color: #fff; }
     const d = store.play(p, n);
     if (d) play(p.id, n, 0, d);
   }
+
+  // ---- 飾れる壁 ----
+  for (const n of C.sizes) C.look.tier[n].forEach((c, i) => document.documentElement.style.setProperty(`--${'tld'[i]}${n}`, c));
+  const wall = Game.wallView.create({ store, imgOf: (id) => $('pics').querySelector(`[data-pic="${id}"] img`), emit, onBack: () => show(true) });
+  $('toWall').textContent = X.wall;
+  $('toHang').textContent = X.hang;
+  $('toHang').onclick = () => full.enter().then(() => { show(true); wall.open(app.pic); });
+  $('toWall').onclick = () => full.enter().then(() => wall.open());
 
   // ---- ボタン ----
   $('title').textContent = X.title; $('quit').textContent = X.quit; $('guide').textContent = X.guide; $('peek').textContent = X.peek; $('again').textContent = X.again; $('choose').textContent = X.choose; $('endText').textContent = X.done; $('askGo').textContent = X.resume; $('askNew').textContent = X.fresh;
@@ -1385,18 +1757,25 @@ button.on { background: #c8551b; color: #fff; }
   const peek = (on) => (e) => { e.preventDefault(); app.peek = on; dirty = true; $('peek').classList.toggle('on', on); };
   $('peek').addEventListener('pointerdown', peek(true));
   for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('peek').addEventListener(e, peek(false));
-  document.addEventListener('visibilitychange', () => { audio.setHidden(document.hidden); if (document.hidden) { I.reset(); haptics.stop(); app.peek = false; $('peek').classList.remove('on'); keep(); } else back(); });
-  window.addEventListener('pagehide', () => { I.reset(); keep(); });
+  document.addEventListener('visibilitychange', () => { audio.setHidden(document.hidden); if (document.hidden) { I.reset(); wall.reset(); haptics.stop(); app.peek = false; $('peek').classList.remove('on'); keep(); } else back(); });
+  window.addEventListener('pagehide', () => { I.reset(); wall.reset(); keep(); });
   // 画面に戻ったとき: 隠れている間に Canvas の中身が捨てられることがあるので、しばらく描き直し続ける
-  function back() { touchedAt = now(); alive = now() + C.wake.redrawMs; redraw(); }
+  function back() { touchedAt = now(); alive = now() + C.wake.redrawMs; redraw(); wall.back(); }
   window.addEventListener('pageshow', back); window.addEventListener('focus', back);
   // 描く場所ごと失われていたら、切り抜いたピースも作り直す
   cv.addEventListener('contextrestored', () => { if (app.sp) { bake(); app.settle = null; fixAll(); } back(); });
-  window.addEventListener('resize', () => { I.reset(); layout(); });
+  window.addEventListener('resize', () => { I.reset(); wall.reset(); layout(); wall.layout(); });
 
-  Game.app = app; Game.start = start;
+  Game.app = app; Game.start = start; app.wall = wall;
   show(true);
   requestAnimationFrame(frame);
+  // 確かめ用: ?wall=14 で 14 枚を完成済みにして壁を開く。&hang で掛けておく。保存しない
+  if (q.has('wall')) {
+    const ids = Game.pictures.slice(0, +q.get('wall')).map((p) => p.id), items = [];
+    store.set('done', Object.fromEntries(ids.flatMap((id, i) => C.sizes.slice(0, i % 4 + 1).map((n) => [`${id}.${n}`, true]))));
+    if (q.has('hang')) ids.forEach((pic, i) => items.push(Game.wall.put(items, { pic, x: i * 0.3, y: [0.5, 0.3, 0.7][i % 3], size: [1, 2, 0, 1][i % 4], frame: C.sizes[i % 4] })));
+    store.keepWall(items); choices(); wall.open();
+  }
   if (q.has('n')) start(app.pic, +q.get('n'), q.has('seed') ? +q.get('seed') : undefined);
 })();
 </script>
