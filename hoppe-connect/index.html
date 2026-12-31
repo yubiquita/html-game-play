@@ -1649,6 +1649,9 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     run1: {"pal":["#181425","#3e2731","#d77643","#e4a672","#e8b796","#ead4aa","#f6757a","#ffffff"],"rows":["........................","........................","........................","............bbbb.bb.....","...........bccccbccb....","...........bcggccdccbb..","...........bcggcccccccb.","........bbbccccccccccccb",".....bbbcccccccccchacccb","....bcccccccccccccaaccgb","...bccccccccccfffcccfffb",".bbccccccccccfffeefffbfb","bcccccccccccccffffffffb.","bccccccccccccccfffffbb..",".bcccccccccccccccbbbggb.",".bccccccccfffffccccggb..","bbbcccccffffffffffbbb...","bccbccfffffffffbbccbb...","bgbbbbbbbbbbbbb..bcggb..","bb................bbbb..","........................","........................","........................","........................"]},
     run2: {"pal":["#181425","#3e2731","#d77643","#e4a672","#e8b796","#ead4aa","#f6757a","#ffffff"],"rows":["........................","........................","........................","............bbbb.bb.....","...........bccccbccb....","...........bcggccdccbb..","...........bcggcccccccb.","......bbbbbccccccccccccb","....bbcccccccccccchacccb","...bccccccccccccccaaccgb",".bbcccccccccccfffcccfffb","bccccccccccccfffeefffbfb","bcccccccccccccffffffffb.","bccccccccccccccfffffbb..",".bccccccccccccccccbb....",".bccccccccffffcccggb....","..bcccccfffffffffbb.....","...bcccccbbbbccbb.......","....bbcggb.bcggb........","......bbbb..bbbb........","........................","........................","........................","........................"]},
     hold: {"pal":["#181425","#3e2731","#733e39","#d77643","#e8b796","#ead4aa","#f6757a","#ffffff"],"rows":["...bbb............bbb...","..bdddb..bbbbbb..bdddb..","..bdggdbbddddddbbdggdb..","..bdggddddddddddddggdb..","..bddddhaddddddhaddddb..",".bdddddaaddffddaadddddb.",".bffdddffffggffffdddffb.",".bffeeffffbffbffffeeffb.",".beccccccccbbcccccccceb.",".bfc................cfb.","..bc................cb..",".bdc................cdb.","bddb................bddb","bdggb..............bggdb","bdggb..............bggdb","bbbb................bbbb",".bdc................cdb.","bddc................cddb","bddc................cddb","bddc................cddb","bdbbb..............bbbdb","bbgggb............bgggbb",".bgggb............bgggb.","..bbbccccccccccccccbbb.."]},
+  }, nut: {   // たね。大きさは絵のとおり
+    big: {"pal":["#3a4466","#3e2731","#ead4aa","#ffffff"],"rows":["....bb....","...bdab...","...bdab...","..bdadab..","..bdadab..",".bddadacb.",".bddadacb.","bddaadaacb","bddaadaacb","bddaadaacb",".bddadacb.","..bbbbbb.."]},
+    small: {"pal":["#3a4466","#3e2731","#ead4aa","#ffffff"],"rows":["...bb...","..bdab..","..bdab..",".bdadab.",".bdadab.","bddadacb","bddadacb",".bdadab.","..bbbb.."]},
   } };
 })();
 </script>
@@ -1977,20 +1980,19 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
 </script>
 <script>
 // 「はらぺこハムスター」の見た目: たね、牌を抱えたハムスター、拾う・どく・まく動き。描くだけで、ルールの状態は書き換えない
-// たねの絵は仮のもの（段階 2）。抱えるハムスターは dev/art/ham.py の hold
+// たねの絵は dev/art/nut（直す画面で直したものは edit）。盤のたねが big、牌の右下の印が small
 (function () {
   const Game = (window.Game = window.Game || {});
   const cfg = Game.config, A = cfg.tane.anim, P = Game.path, R = Game.render, B = Game.bake, F = Game.fx, C = R.C, { face, box } = R.kit;
-  // # 濃い、w 明るいしま、b 暗いしま
-  const NUT = ['...##...', '..#wb#..', '..#wb#..', '.#wbwb#.', '.#wbwb#.', '#bwbwbb#', '#bwbwbb#', '#bwbwbb#', '.#bwbb#.', '..####..'], NW = 8, NH = 10;
+  const { big: BIG, small: SMALL } = Game.sprites.nut, dim = (s) => [s.rows[0].length, s.rows.length], [NW, NH] = dim(BIG), [SW, SH] = dim(SMALL);
   const cache = new Map();
-  function nut(k) {
-    let c = cache.get(k); if (c) return c; c = B.mk(NW * k, NH * k); const g = c.getContext('2d');
-    NUT.forEach((r, y) => { for (let x = 0; x < NW; x++) if (r[x] !== '.') { g.fillStyle = r[x] === '#' ? '#262b44' : r[x] === 'w' ? C.white : '#5a6988'; g.fillRect(x * k, y * k, k, k); } });
-    cache.set(k, c); return c;
+  function nut(k, s = BIG) {
+    const key = (s === BIG ? 'b' : 's') + k; let c = cache.get(key); if (c) return c; const [w, h] = dim(s); c = B.mk(w * k, h * k); const g = c.getContext('2d');
+    s.rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (r[x] !== '.') { g.fillStyle = s.pal[r.charCodeAt(x) - 97]; g.fillRect(x * k, y * k, k, k); } });
+    cache.set(key, c); return c;
   }
-  const size = (f) => Math.max(1, Math.round((f.cell * 0.42) / NH));       // たねの 1 ドット
-  function putNut(g, x, y, k) { g.drawImage(nut(k), Math.round(x - (NW * k) / 2), Math.round(y - (NH * k) / 2)); }
+  const size = (f) => Math.max(1, Math.min(Math.round(f.cell / 24), Math.floor((f.cell * 0.6) / Math.max(NW, NH))));       // たねの 1 ドット。顔と同じ細かさ（大きく描かれても、ますの 6 割まで）
+  function putNut(g, x, y, k, s = BIG) { const c = nut(k, s); g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2)); }
 
   // 演出を足す。{ eat: 拾う音を鳴らす時刻, free: どく音の時刻, all: 全員どいた合図の時刻（なければ null） }（いまからの秒）を返す
   function add(app, e) {
@@ -2007,13 +2009,13 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   }
 
   // 牌の下にたねがある印: 牌の右下に小さなたね。象牙のふちをつけて、顔と分ける
-  const markK = (f) => Math.max(1, Math.round((f.cell * MARK) / NH)), MARK = 0.3;
-  const markAt = (f, x, y) => { const k = markK(f), q = Math.max(1, Math.round(f.cell / 30)); return [x + f.cell - q * 2 - (NW * k) / 2, y + f.cell - q * 5 - (NH * k) / 2]; };   // 牌の左上の角 → 印の真ん中
+  const markK = (f) => Math.max(1, Math.round((f.cell * MARK) / Math.max(SW, SH))), MARK = 0.3;
+  const markAt = (f, x, y) => { const k = markK(f), q = Math.max(1, Math.round(f.cell / 30)); return [x + f.cell - q * 2 - (SW * k) / 2, y + f.cell - q * 5 - (SH * k) / 2]; };   // 牌の左上の角 → 印の真ん中
   function mark(g, f, x, y) { const k = markK(f), [cx, cy] = markAt(f, x, y), c = halo(k); g.drawImage(c, Math.round(cx - c.width / 2), Math.round(cy - c.height / 2)); }
   function halo(k) {
-    const key = k + 'h'; let c = cache.get(key); if (c) return c; c = B.mk((NW + 2) * k, (NH + 2) * k); const g = c.getContext('2d'); g.fillStyle = C.ivory;
-    NUT.forEach((r, y) => { for (let x = 0; x < NW; x++) if (r[x] !== '.') { g.fillRect(x * k, (y + 1) * k, k * 3, k); g.fillRect((x + 1) * k, y * k, k, k * 3); } });
-    g.drawImage(nut(k), k, k); cache.set(key, c); return c;
+    const key = k + 'h'; let c = cache.get(key); if (c) return c; c = B.mk((SW + 2) * k, (SH + 2) * k); const g = c.getContext('2d'); g.fillStyle = C.ivory;
+    SMALL.rows.forEach((r, y) => { for (let x = 0; x < SW; x++) if (r[x] !== '.') { g.fillRect(x * k, (y + 1) * k, k * 3, k); g.fillRect((x + 1) * k, y * k, k, k * 3); } });
+    g.drawImage(nut(k, SMALL), k, k); cache.set(key, c); return c;
   }
 
   // 全員どいたか（合図が鳴るまでは、まだ）。「もどす」でハムスターが戻れば、また false
@@ -2036,7 +2038,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     for (let c = 0; c < nuts.length; c++) {
       if (!nuts[c] || b.g[c]) continue; const a = wait.has(c) ? wait.get(c) : A.drop; if (a < 0) continue;
       const [x, y] = R.center(b, f, c), u = Math.min(1, a / A.drop), v = born.has(c) ? Math.max(0, Math.min(1, born.get(c) / A.out)) : 1;
-      if (v < 1) { const [mx, my] = markAt(f, x - f.cell / 2, y - f.cell / 2), e = v * (2 - v); putNut(g, mx + (x - mx) * e, my + (y - my) * e, v < 0.5 ? markK(f) : k); continue; }
+      if (v < 1) { const [mx, my] = markAt(f, x - f.cell / 2, y - f.cell / 2), e = v * (2 - v); putNut(g, mx + (x - mx) * e, my + (y - my) * e, ...(v < 0.5 ? [markK(f), SMALL] : [k])); continue; }
       putNut(g, x, y - Math.sin(u * Math.PI) * f.cell * 0.3, k);
     }
   }
