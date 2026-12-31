@@ -142,7 +142,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
         clear: [0, 4, 7, 12, 16].map((n, i) => ({ k: 'tone', f: 523 * Math.pow(2, n / 12), type: 'triangle', vol: 0.12, dec: 0.45, delay: 0.1 + i * 0.09 })),
       },
     },
-    music: { vol: 0.5, jingle: 1.6, fadeIn: 0.3, fadeOut: 1.2, lookahead: 0.15, bassLow: 45, enter: { up: 1.7, down: 0.4, bars: 2 }, cymbal: 1.5, jingleLate: { clear: 0.35, best: 0.35, ham: 0.3 } },
+    music: { vol: 0.5, jingle: 1.6, fadeIn: 0.3, fadeOut: 1.2, cut: 0.35, lookahead: 0.15, bassLow: 45, enter: { up: 1.7, down: 0.4, bars: 2 }, cymbal: 1.5, jingleLate: { clear: 0.35, best: 0.35, ham: 0.3 } },
   };
 })();
 </script>
@@ -904,33 +904,63 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   function parseByFace(raw, ok) { const d = moved(json(raw)), o = {}; if (isObj(d)) for (const f of FACES) if (ok(d[f])) o[f] = d[f]; return o; }
 
   // ---- 端末への保存 ----
-  const KEY = { players: 'hoppe-connect.players', resume: 'hoppe-connect.resume', resumeTane: 'hoppe-connect.resume-tane', settings: 'hoppe-connect.settings', tips: 'hoppe-connect.tips' };
+  const KEY = { players: 'hoppe-connect.players', resume: 'hoppe-connect.resume', resumeTane: 'hoppe-connect.resume-tane', settings: 'hoppe-connect.settings', tips: 'hoppe-connect.tips', tipsTane: 'hoppe-connect.tips-tane' };
   const off = () => typeof location !== 'undefined' && /[?&]nosave=1/.test(location.search);
   const read = (k) => { try { return off() ? null : localStorage.getItem(k); } catch (e) { return null; } };
   const write = (k) => (v) => { try { if (off()) return false; localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  const load = () => ({ players: parsePlayers(read(KEY.players)), resume: parseByFace(read(KEY.resume), isObj), resumeTane: parseByFace(read(KEY.resumeTane), isObj), settings: parseSettings(read(KEY.settings)), tips: parseByFace(read(KEY.tips), (v) => v === true) });
+  const load = () => ({ players: parsePlayers(read(KEY.players)), resume: parseByFace(read(KEY.resume), isObj), resumeTane: parseByFace(read(KEY.resumeTane), isObj), settings: parseSettings(read(KEY.settings)), tips: parseByFace(read(KEY.tips), (v) => v === true), tipsTane: parseByFace(read(KEY.tipsTane), (v) => v === 1 || v === 2 || v === 3) });   // tipsTane: 見た組の印の足し算（guide.js の SETS）
 
   Game.records = { FACES, empty, names, join, rename, remove, add, best, table, parsePlayers, parseSettings, parseByFace, KEY, load, save: Object.fromEntries(Object.entries(KEY).map(([k, v]) => [k, write(v)])) };
 })();
 </script>
 <script>
-// はじめての案内（設計書 4.2）: 小さな盤 4 つ。a の 2 枚を取ると次へ。ほかの字は別々の顔の牌、. は空き
+// はじめての案内（設計書 4.2、tane の 4.1）: 小さな盤で、言われたとおりに 1 組ずつ取る。文は text.js の guide・guideTane
+// 盤の字: 同じ字の 2 枚が組になる。大文字は抱えられた牌、g は金のハムスター（tane だけ）、* はたね、. は空き。under: 下にたねがある牌の [横, 縦]
+// steps: { pair: 取る組の字 } か { sel: 選ぶだけの牌の字 } か { held: 押すハムスターの字 }。wait: 終わってから次へ進むまでの秒
 (function () {
   const Game = (window.Game = window.Game || {});
-  const P = Game.path, FACES = Game.config.groups.flat();
-  const BOARDS = [
-    ['bcde', 'a..a', 'fghi'],     // まっすぐ
-    ['a..b', 'cd.e', 'fgah'],     // 1 回曲がる
-    ['abcd', '...e', 'fgah'],     // 2 回曲がる
-    ['abca', 'defg', 'hijk'],     // 外側を通る
-  ];
-  const STARS = ['hamster', 'ichigo', 'kaeru', 'penguin'];   // 組になる顔
-  function make(i) {
-    const rows = BOARDS[i], b = P.create(rows[0].length, rows.length), pair = [], faces = [STARS[i]], rest = FACES.filter((n) => n !== STARS[i]);
-    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '.') return; const p = P.at(b, x, y); if (c === 'a') { b.g[p] = 1; pair.push(p); } else { faces.push(rest[(c.charCodeAt(0) * 5 + i * 7) % rest.length]); b.g[p] = faces.length; } }));
-    return { i, s: Game.rules.custom(b, faces), pair, pts: P.link(b, pair[0], pair[1]), done: false };
+  const P = Game.path, FACES = Game.config.groups.flat(), SPECIAL = Game.config.special;
+  const L = {
+    base: [
+      { rows: ['bcde', 'a..a', 'fghi'], star: ['hamster'] },     // まっすぐ
+      { rows: ['a..b', 'cd.e', 'fgah'], star: ['ichigo'] },      // 1 回曲がる
+      { rows: ['abcd', '...e', 'fgah'], star: ['kaeru'] },       // 2 回曲がる
+      { rows: ['abca', 'defg', 'hijk'], star: ['penguin'] },     // 外側を通る
+    ].map((l) => ({ ...l, steps: [{ pair: 'a' }] })),
+    tane: [
+      // 1・2 段め（need 1）から
+      { need: 1, rows: ['dCef', 'a*.a', 'hcij'], star: ['ichigo', null, 'usagi'], steps: [{ pair: 'a', wait: 1.6 }, { pair: 'c' }] },                                // たねの上を通ると、どく。どいたら、その牌も使える
+      { need: 1, rows: ['bCde', 'a..a', 'bfhi'], star: ['kaeru', 'hiyoko'], under: [[0, 1]], steps: [{ pair: 'a', wait: 1.2 }, { pair: 'b', wait: 1.8 }] },           // 下のたねの印。出たたねは、次の道で
+      { need: 1, rows: ['dCef', 'a*.a', 'b.*b', 'hCij'], star: ['penguin', 'mikan', 'buta'], under: [[0, 0], [3, 0], [3, 3]], out: true, steps: [{ pair: 'a', wait: 1.7 }, { pair: 'b', wait: 2.8 }, { pair: 'c' }] },   // 1 本で 1 ぴき。全員どいたら合図
+      // 3 段め（need 2）から
+      { need: 2, rows: ['dCef', 'a*.a', 'b**b', 'hijk'], star: ['neko', 'ringo'], steps: [{ held: 'c', wait: 1.6 }, { pair: 'a', wait: 1.3 }, { pair: 'b', wait: 1.8 }] },   // ほしい数。足りないと、たねが消えるだけ
+      { need: 2, rows: ['b**b', 'dCef', 'a.*a', 'hIjk'], star: ['usagi', 'momo', 'kuri'], steps: [{ sel: 'a', wait: 1.6 }, { pair: 'b', wait: 1.8 }] },                        // そわそわ。動くのは、どくことになる 1 ぴきだけ
+      { need: 2, rows: ['dCefh', 'g...g', 'aijka'], star: ['kujira'], steps: [{ pair: 'g', wait: 1.3 }, { pair: 'a', wait: 1.8 }] },                                  // 金のハムスターがまく。遠回りして拾う
+    ],
+  };
+  const SETS = [[0, 1, 2], [3, 4, 5]];                          // tane を見せる組: はじめて入ったとき、はじめて need 2 以上の段に入ったとき
+  // 1 つの案内を始める。{ mode, i, s, out: 全員どいた合図を見せるか, step, now: いまの手順, pair, pts, done }
+  function make(mode, i) {
+    const l = L[mode][i], b = P.create(l.rows[0].length, l.rows.length), tane = mode === 'tane', nuts = new Uint8Array(b.g.length), ham = [], at = {}, num = {}, faces = tane ? [SPECIAL] : [];
+    const star = Object.fromEntries(l.star.map((n, k) => ['abc'[k], n]).filter(([, n]) => n)), rest = FACES.filter((n) => !l.star.includes(n) && !(tane && n === SPECIAL)); if (tane) num.g = 1;
+    l.rows.forEach((r, y) => [...r].forEach((c, x) => {
+      const p = P.at(b, x, y); if (c === '*') nuts[p] = 1; if (c === '.' || c === '*') return; const k = c.toLowerCase();
+      if (!num[k]) { let n = star[k]; if (!n) { n = rest[(c.charCodeAt(0) * 5 + i * 7) % rest.length]; rest.splice(rest.indexOf(n), 1); } faces.push(n); num[k] = faces.length; }
+      (at[k] || (at[k] = [])).push(p); if (c === k) b.g[p] = num[k]; else { b.g[p] = Game.tane.HELD + ham.length; ham.push({ p, v: num[k] }); }
+    }));
+    for (const [x, y] of l.under || []) nuts[P.at(b, x, y)] = 1;
+    const s = tane ? Game.taneRules.custom({ b, nuts, ham, need: l.need, sow: Game.config.tane.sow }, faces) : Game.rules.custom(b, faces);
+    return turn({ mode, i, s, at: 0, out: !!l.out, cells: at }, 0);
   }
-  Game.guide = { make, count: BOARDS.length };
+  // 手順 n へ。道は、いまの盤で引かれる線
+  function turn(G, n) {
+    const now = L[G.mode][G.i].steps[n], pair = G.cells[now.pair || now.sel || now.held], [p, q] = pair;
+    return Object.assign(G, { step: n, now, pair: now.pair ? pair : [p], pts: !now.pair ? null : G.mode === 'tane' ? Game.tane.line(G.s.t, p, q).pts : P.link(G.s.b, p, q), done: false });
+  }
+  const next = (G) => G.step + 1 < L[G.mode][G.i].steps.length && !!turn(G, G.step + 1);
+  // 段に入る前に見せるもの。seen: もう見た組の印（1・2 の足し算）
+  function due(need, seen) { const l = []; for (const k of need > 1 ? [0, 1] : [0]) if (!(seen & (1 << k))) l.push(k); return l; }
+  Game.guide = { make, next, due, SETS, count: { base: L.base.length, tane: L.tane.length }, steps: (mode, i) => L[mode][i].steps };
 })();
 </script>
 <script>
@@ -1022,7 +1052,16 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     recordOf: (id) => `${id} の きろく`, kind: { clean: 'たすけ なし', help: 'たすけ あり' }, noRecord: 'まだ ありません',
     set: { sound: 'おと', haptics: 'しんどう', near: 'おしい みち' }, on: 'あり', off: 'なし', change: 'かおを かえる', del: 'かおと きろくを けす',
     delAsk: ['この かおと きろくを けしますか?', 'けすと もとに もどせません'], delNo: 'やめる', delYes: 'けす',
-    guide: ['おなじ かおを ふたつ おしてね', 'まがっても つながるよ', 'まがれるのは 2かいまで', 'そとがわも とおれるよ'], guideEnd: 'これで だいじょうぶ!', guideDone: 'はじめる', skip: 'とばす', used: (h, r) => [h ? `ヒント ${h}` : '', r ? `もどす ${r}` : ''].filter(Boolean).join('  '),
+    guide: [['おなじ かおを ふたつ おしてね'], ['まがっても つながるよ'], ['まがれるのは 2かいまで'], ['そとがわも とおれるよ']],
+    // はらぺこの案内。手順ごとに 1 行（22 字まで）。[前, 後] は、1 枚めを選ぶと後の文にかわる
+    guideTane: [
+      ['たねの うえで つなぐと どいて くれるよ', 'だいて いた かおも つなげるよ'],
+      ['ちいさな たねは したに ある しるし', 'でて きたら つぎの みちで ひろおう'],
+      ['1ぽんの みちで 1ぴき どくよ', 'もう 1ぴきも どいて もらおう', 'あとは ぜんぶ けすだけ!'],
+      ['ハムスターを おすと ほしい かずが でるよ', 'たりないと たねが きえるだけ', '1ぽんで 2こ ひろえば どくよ'],
+      ['この かおだと たねが たりない', ['たりる かおを えらぶと...', 'そわそわ するのが あいずだよ']],
+      ['きんの ハムスターは たねを まくよ', 'とおまわりして ひろって くれるよ'],
+    ], guideEnd: 'これで だいじょうぶ!', guideDone: 'はじめる', skip: 'とばす', used: (h, r) => [h ? `ヒント ${h}` : '', r ? `もどす ${r}` : ''].filter(Boolean).join('  '),
   };
 })();
 </script>
@@ -1066,6 +1105,39 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
 (function () {
   const Game = (window.Game = window.Game || {});
   Game.songData = {
+    // 段を選ぶ画面（しせんしょう）。play の旋律を、音の順はそのままに、ゆったりのばした形。笛とオルゴール、太鼓なし。後ろの 8 小節は、高く上がってから戻る
+    title: {
+      tempo: 104,
+      bar: 8,
+      inst: 'flute',
+      leadVol: 0.045,
+      lead: '4---2-4- 5-4---2- 1---2-4- 2---1--- 4---2-4- 5-7---5- 4-2-1-2- 0------- 7---5-7- 8-7---5- 4---5-6- 6---3--- 4---2-4- 5-7---5- 4-2-1-2- 0-------',
+      chords: [0, 4, 1, 3, 0, 4, 3, 0, 0, 4, 1, 3, 0, 4, 3, 0],
+      bass: 'R...O...',
+      bassWave: 'triangle',
+      bassVol: 0.05,
+      perc: '........',
+      arp: '0.2.3.2. 4.3.2.3.',
+      arpInst: 'box',
+      arpVol: 0.05,
+    },
+    // 段を選ぶ画面（はらぺこハムスター）。play の旋律を、音の順はそのままに、3＋3＋2 で跳ねる形。木琴としずく。title と速さ・小節・和音をそろえ、モードを切り替えると同じ所からつづく（music.js の twin）
+    titleTane: {
+      tempo: 104,
+      bar: 8,
+      inst: 'wood',
+      harm: -2,
+      leadVol: 0.08,
+      lead: '4..2..4. 5.4.2... 1..2..4. 2.1..... 4..2..4. 5.7.5... 4.2.1.2. 0...0.0. 7..5..7. 8.7.5... 4..5..6. 6.3..3.. 4..2..4. 5.7.5... 4.2.1.2. 0...0.0.',
+      chords: [0, 4, 1, 3, 0, 4, 3, 0, 0, 4, 1, 3, 0, 4, 3, 0],
+      bass: 'R..R..O.',
+      bassWave: 'triangle',
+      bassVol: 0.06,
+      perc: 'b..t..k. b..t..kh b..t..k. b..tb.kk',
+      arp: '..2...3. ..4.3.2.',
+      arpInst: 'drop',
+      arpVol: 0.045,
+    },
     // 遊んでいる間。同じ旋律をずっと続け、残りが減ると adds を 1 つずつ重ねる（music.js の part）。前の楽器はやめない。速さは変えない（急かさない）
     //   もと → 1/4 で adds の 1 つめ → 1/2 → 3/4 → 残りわずか（finale）で 4 つめ。入るときは小節の頭でシンバル（config.music.enter）
     play: {
@@ -1188,10 +1260,13 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     on.slice(0, Math.min(H.head, on.length - 1)).forEach((i) => put(i, H.ms)); if (on.length) put(on[on.length - 1], H.last); return p;
   }
 
-  // いまの場面で流す曲（null は鳴らさない）。タイトルや設定は静か。やすむ間とクリアのあとも止める
-  const sceneSong = (app) => (app.scene === 'play' && app.s && app.s.phase !== 'clear' && app.panel !== 'pause' ? 'play' : null);
+  // いまの場面で流す曲（null は鳴らさない）。段を選ぶ画面と、そこから開く画面では、モードごとのメインテーマのバリエーション。案内・やすむ間・クリアのあとは静か
+  const MENU = ['title', 'record', 'settings', 'who', 'confirm'], menu = (app) => MENU.includes(app.scene) || (app.scene === 'pick' && app.pick !== 'first');
+  const sceneSong = (app) => (menu(app) ? (app.settings.mode === 'tane' ? 'titleTane' : 'title') : app.scene === 'play' && app.s && app.s.phase !== 'clear' && app.panel !== 'pause' ? 'play' : null);
+  // 段を選ぶ画面の 2 曲どうし。切り替えたとき、頭からではなく同じ所からつづける（速さが同じときだけ）
+  const twin = (a, b) => a !== b && [a, b].every((n) => n === 'title' || n === 'titleTane') && SONGS[a].tempo === SONGS[b].tempo;
 
-  Game.music = { SCALES, midiHz, degree, tokens, SONGS, prepare, waits, buzz, late: LATE, length, part, sceneSong };
+  Game.music = { SCALES, midiHz, degree, tokens, SONGS, prepare, waits, buzz, late: LATE, length, part, sceneSong, twin };
 })();
 </script>
 <script>
@@ -1425,11 +1500,11 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     // 場面の曲を決める（毎コマ呼んでよい。null は止める）
     function music(name) {
       if (!ac || name === current) return;
-      buses(); current = name;
+      const was = current; buses(); current = name;
       const now = ac.currentTime;
       for (const [nm, sg] of Object.entries(songs)) {
         if (nm === name) continue;
-        sg.want = 0; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(0.0001, now, cfg.music.fadeOut / 3);
+        sg.want = 0; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(0.0001, now, (name ? cfg.music.cut : cfg.music.fadeOut) / 3);   // 次の曲があるときは、重なって濁らないように早く引く
       }
       if (!name) return;
       // 節目の曲の途中でも、次の場面の曲をすぐ鳴らす。下げた出口は予約で戻さず、作り直す（つながる音がない間は、予約した戻りが実行されない）
@@ -1438,7 +1513,8 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
       let sg = songs[name];
       if (!sg) {
         const g = ac.createGain(), sub = (v) => { const x = ac.createGain(); x.gain.value = v; x.connect(g); return x; }; g.gain.value = 0.0001; g.connect(sceneBus);
-        sg = songs[name] = { g, nextT: now + 0.1, n: 0, want: 1, on: part, base: sub(1), gs: (Game.music.SONGS[name].adds || []).map(() => sub(1)), cym: sub(cfg.music.cymbal) };
+        const S = Game.music.SONGS[name], old = was && songs[was] && Game.music.twin(was, name) ? songs[was] : null;
+        sg = songs[name] = { g, nextT: old ? old.nextT : now + 0.1, n: old ? old.n : 0, want: 1, on: S.adds ? part : 0, base: sub(1), gs: (S.adds || []).map(() => sub(1)), cym: sub(cfg.music.cymbal) };
       }
       sg.want = 1; sg.g.gain.cancelScheduledValues(now); sg.g.gain.setTargetAtTime(1, now, cfg.music.fadeIn / 3);
     }
@@ -1923,7 +1999,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     if (e.got.length) app.fx.push({ type: 'nuts', cells: e.got, start: eat, to: e.freed ? e.freed.p : null, at: t, end: t + last + Math.max(A.fly, A.pop) });
     if (e.freed) app.fx.push({ type: 'free', p: e.freed.p, at: t + free, from: t, end: t + free + A.joy + A.run });
     if (e.sown.length) { const run = app.run, b = app.s.b; const drop = e.sown.map((c) => (run ? F.passAt(b, run, e.cells.indexOf(c) / n) : at(c) + L)); app.fx.push({ type: 'sow', cells: e.sown, drop, at: t, end: t + Math.max(...drop) + A.drop }); }
-    if (!e.freed || e.hams) return { eat, free, all: null };
+    if (!e.freed || e.hams || plain(app)) return { eat, free, all: null };
     // 全員どいた: 残ったたねが、最後の 1 ぴきのいた所に近い順に見守り役へ飛ぶ
     const W = app.s.b.W, far = (c) => Math.hypot((c % W) - (e.freed.p % W), ((c / W) | 0) - ((e.freed.p / W) | 0)), max = Math.max(1, ...e.swept.map(far)), all = free + A.all.wait;
     app.fx.push({ type: 'all', p: e.freed.p, cells: e.swept, start: e.swept.map((c) => (far(c) / max) * A.all.spread), at: t + all, from: t, end: t + all + Math.max(A.all.spread + A.all.fly, A.all.say, A.all.reach * 0.035 + 0.2) });
@@ -1941,8 +2017,10 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   }
 
   // 全員どいたか（合図が鳴るまでは、まだ）。「もどす」でハムスターが戻れば、また false
+  // 案内では、全員どいた合図は、それを教える盤だけで見せる
+  const plain = (app) => app.scene === 'guide' && !app.guide.out;
   const allFx = (app) => (app.s.t.ham.length ? null : app.fx.find((e) => e.type === 'all'));
-  const allOut = (app) => { const e = allFx(app); return !app.s.t.ham.length && !(e && app.time < e.at); };
+  const allOut = (app) => { const e = allFx(app); return !app.s.t.ham.length && !(e && app.time < e.at) && !plain(app); };
   // 盤にあるたね。ルールではもう片づいていても、見守り役へ飛ぶまでは元の所に見せる
   function nutsAt(app) {
     const e = allFx(app), n = app.s.t.nuts; if (!e) return n;
@@ -2027,6 +2105,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
       });
     }
   }
+  const saying = (app) => { const e = allFx(app); return !!e && app.time >= e.at && app.time < e.at + A.all.say; };   // 「みんな どいた!」が出ている間
   // 全員どいたとき: 盤のたねが見守り役へ飛び、上の帯の下に文が出る
   function finish(g, app, f) {
     const e = allFx(app); if (!e || app.time < e.at) return; const a = app.time - e.at, k = size(f), s = F.seat(), tx = s.x + s.n / 2, ty = s.y + s.n / 2, b = app.s.b;
@@ -2039,7 +2118,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     if (room <= lh(1.5)) { const w = R.kit.tw(Game.text.allOut, 1.5) + ui(24); g.fillStyle = C.shade; g.fillRect(Math.round((R.W - w) / 2), y - ui(3), w, Math.round(lh(1.5)) + ui(6)); }   // 盤に重なるときは、後ろを暗くする
     mid(g, Game.text.allOut, R.W / 2, y + pop, C.goldHi, 1.5, { outline: C.ink });
   }
-  Game.taneFx = { add, eager, allOut, nutsAt, wave, finish, under, mark, hugged, hams, over, nut, NW, NH };
+  Game.taneFx = { add, eager, allOut, saying, nutsAt, wave, finish, under, mark, hugged, hams, over, nut, NW, NH };
 })();
 </script>
 <script>
@@ -2166,12 +2245,16 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   function drawGuide(g, app) {
     const G = app.guide, s = app.s, W = R.W, b = s.b, f = R.field(b), y = f.y - f.lane - lh() - ui(22);
     if (G.end) { const k = Math.floor(ui(96) / 24), n = 24 * k; g.drawImage(face('hamster', k), Math.round((W - n) / 2), Math.round(R.H * 0.4 - n - Math.abs(Math.sin(app.time * 4)) * ui(10))); mid(g, T.guideEnd, W / 2, R.H * 0.4 + ui(20), C.goldHi); return; }
-    mid(g, T.guide[G.i], W / 2, y, C.goldHi);
-    for (let i = 0; i < Game.guide.count; i++) { const q = ui(8), x = Math.round(W / 2 + (i - (Game.guide.count - 1) / 2) * q * 2.4 - q / 2); g.fillStyle = i < G.i || (i === G.i && G.done) ? C.goldHi : i === G.i ? C.white : C.feltDark; g.fillRect(x, y - ui(20), q, q); }
-    R.drawBoard(g, app); if (G.done) return;
-    const from = s.sel != null ? s.sel : G.pair[0], pts = (from === G.pair[0] ? G.pts : [...G.pts].reverse()).map((p) => R.center(b, f, p)), len = lenOf(pts), a = app.time - G.at, w = Math.round(f.cell * 0.09), step = f.cell * 0.3;
+    const N = G.plan.list.length, t = (s.tane ? T.guideTane : T.guide)[G.i][G.step], last = G.done && G.step + 1 === Game.guide.steps(G.mode, G.i).length;
+    if (!(s.tane && Game.taneFx.saying(app))) {      // 「みんな どいた!」と重ねない
+      mid(g, Array.isArray(t) ? t[s.sel != null && G.pair.includes(s.sel) || G.done ? 1 : 0] : t, W / 2, y, C.goldHi);
+      for (let i = 0; i < N; i++) { const q = ui(8), x = Math.round(W / 2 + (i - (N - 1) / 2) * q * 2.4 - q / 2); g.fillStyle = i < G.n || (i === G.n && last) ? C.goldHi : i === G.n ? C.white : C.feltDark; g.fillRect(x, y - ui(20), q, q); }
+    }
+    R.drawBoard(g, app); if (s.tane) Game.fx.watcher(g, app); if (G.done) return;
+    if (!G.pts) { const [x, y2] = R.center(b, f, G.pair[0]), k = Math.max(1, Math.round(f.cell / 24)); pic(g, 'finger', x - k * 5, y2 + f.cell * 0.12 + Math.abs(Math.sin((app.time - G.at) * 3.2)) * f.cell * 0.2, k); return; }
+    const picked = s.sel != null && G.pair.includes(s.sel), from = picked ? s.sel : G.pair[0], pts = (from === G.pair[0] ? G.pts : [...G.pts].reverse()).map((p) => R.center(b, f, p)), len = lenOf(pts), a = app.time - G.at, w = Math.round(f.cell * 0.09), step = f.cell * 0.3;
     for (let d = (a * f.cell * 1.6) % step; d < len; d += step) { const [x, y2] = along(pts, d), e = Math.min(d, len - d) < f.cell * 0.5; if (e) continue; const z = Math.round(w * 1.5); g.fillStyle = C.goldHi; g.fillRect(Math.round(x - z / 2), Math.round(y2 - z / 2), z, z); }
-    const goal = s.sel != null ? pts[pts.length - 1] : pts[0], k = Math.max(1, Math.round(f.cell / 24)), tap = Math.abs(Math.sin(a * 3.2)) * f.cell * 0.2;
+    const goal = picked ? pts[pts.length - 1] : pts[0], k = Math.max(1, Math.round(f.cell / 24)), tap = Math.abs(Math.sin(a * 3.2)) * f.cell * 0.2;
     pic(g, 'finger', goal[0] - k * 5, goal[1] + f.cell * 0.12 + tap, k);
   }
 
@@ -2185,7 +2268,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   const cfg = Game.config, A = cfg.anim, R = Game.render, Rec = Game.records, q = new URLSearchParams(location.search);
   // 遊びごとのルール（基本モードか、はらぺこハムスター）。関数と出来事はそろえてある
   const rulesOf = (s) => (s && s.tane ? Game.taneRules : Game.rules), stageId = (v) => (/^t/.test(v) ? v : +v), modeOf = (id) => (/^t/.test(id) ? 'tane' : 'base');
-  const slot = (mode) => (mode === 'tane' ? 'resumeTane' : 'resume'), PER_FACE = ['resume', 'resumeTane', 'tips'];   // 続きは、モードごとに別の所へ
+  const slot = (mode) => (mode === 'tane' ? 'resumeTane' : 'resume'), PER_FACE = ['resume', 'resumeTane', 'tips', 'tipsTane'];   // 続きは、モードごとに別の所へ
   const audio = Game.audio.create(cfg), haptics = Game.haptics.create(cfg);
   // scene: title | pick | who | guide | play | record | settings | confirm。s: いまの遊び、panel: null | 'pause' | 'jam' | 'clear'
   // fx: 演出の一覧、run: 走っている見守り役、part: 曲の場面、partAt: 曲が進んだ時刻、cheer: クリアの喜び方の強さ、kept: 続きに残してある遊び、lock: この時刻まで牌を押せない（もどす動きの間）、rev: 見た目が変わりうる操作の数（render が描き直しを省くため）
@@ -2213,13 +2296,27 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   }
 
   // ---- 案内 ----
-  function lesson(i) { const G = Game.guide.make(i); go('guide', { s: G.s, guide: { ...G, at: app.time, end: false } }); }
-  function guideDone() { const me = app.players.cur; if (me && !app.tips[me]) { app.tips[me] = true; Rec.save.tips(app.tips); } title(); }
+  // plan: { mode, list: 見せる番号, sets: 見せる組（tane）, then: 終わったら始める段（なければタイトルへ） }。n: plan の何番めか
+  const PLAN = { base: () => ({ mode: 'base', list: [...Array(Game.guide.count.base).keys()] }), tane: (sets = [0, 1], then = null) => ({ mode: 'tane', sets, list: sets.flatMap((k) => Game.guide.SETS[k]), then }) };
+  function lesson(plan, n = 0) { const G = Game.guide.make(plan.mode, plan.list[n]); go('guide', { s: G.s, guide: Object.assign(G, { plan, n, at: app.time, end: false }) }); }
+  function guideDone() {
+    const me = app.players.cur, { mode, sets, then } = app.guide.plan;
+    if (me && mode === 'base' && !app.tips[me]) { app.tips[me] = true; Rec.save.tips(app.tips); }
+    if (me && mode === 'tane') { app.tipsTane[me] = sets.reduce((v, k) => v | (1 << k), app.tipsTane[me] || 0); Rec.save.tipsTane(app.tipsTane); }
+    if (then) start(then); else title();
+  }
+  // 段を選んだとき。はらぺこで、まだ見ていない案内があれば先に見せる
+  function enter(id) {
+    const sets = modeOf(id) === 'tane' && !q.get('notips') ? Game.guide.due(Game.taneBoard.stageOf(id).need, app.tipsTane[app.players.cur] || 0) : [];
+    if (sets.length) lesson(PLAN.tane(sets, id)); else start(id);
+  }
   function guideTap(p) {
     const G = app.guide; if (G.done || G.end || !G.pair.includes(p)) return;
     if (app.s.sel === p) return;                     // 1 枚めをもう 1 度押しても外さない
-    apply(rulesOf(app.s).tap(app.s, p).filter((e) => e.type === 'select' || e.type === 'remove'));
-    if (!app.s.b.g[p]) { G.done = true; later(1, () => { if (G.i + 1 < Game.guide.count) lesson(G.i + 1); else { G.end = true; audio.play('clear'); } }); }
+    apply(rulesOf(app.s).tap(app.s, p).filter((e) => ['select', 'remove', 'held'].includes(e.type)));
+    if (G.now.pair && app.s.b.g[p]) return;          // まだ 1 枚め
+    G.done = true;
+    later(G.now.wait || 1, () => { app.rev++; if (Game.guide.next(G)) G.at = app.time; else if (G.n + 1 < G.plan.list.length) lesson(G.plan, G.n + 1); else { G.end = true; audio.play('clear'); } });
   }
 
   // ---- ルールの出来事 → 演出・音・振動 ----
@@ -2262,7 +2359,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
   function press(id) {
     const s = app.s, P = app.players, [k, v] = id.split(':'), rules = rulesOf(s);
     switch (k) {
-      case 'stage': start(stageId(v)); break;
+      case 'stage': enter(stageId(v)); break;
       case 'mode': setMode(v); if (app.scene === 'record') { app.tab = v === 'tane' ? 't1' : 1; app.scroll = 0; } audio.play('select'); break;
       case 'continue': resume(); break;
       case 'hint': rules.think(s, budget(60)); apply(rules.hint(s)); break;
@@ -2279,14 +2376,14 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
         if (app.pick === 'change') { if (v !== P.cur) { const was = P.cur; app.players = Rec.rename(P, was, v); for (const m of PER_FACE) if (app[m][was]) { app[m][v] = app[m][was]; delete app[m][was]; Rec.save[m](app[m]); } } go('settings'); }
         else app.players = Rec.join(P, v);
         Rec.save.players(app.players); audio.play('select');
-        if (app.pick !== 'change') { if (app.tips[v] || q.get('notips')) title(); else lesson(0); }
+        if (app.pick !== 'change') { if (app.tips[v] || q.get('notips')) title(); else lesson(PLAN.base()); }
         break;
       case 'change': go('pick', { pick: 'change' }); break;
       case 'delete': go('confirm'); break;
       case 'delete-no': go('settings'); break;
       case 'delete-yes': for (const m of PER_FACE) { delete app[m][P.cur]; Rec.save[m](app[m]); } app.players = Rec.remove(P, P.cur); Rec.save.players(app.players); title(); break;
       // ほかの画面
-      case 'help': lesson(0); break;
+      case 'help': lesson(PLAN[app.settings.mode]()); break;
       case 'skip': guideDone(); break;
       case 'record': { const last = s && s.o ? s.o.id : modeOf(app.tab) === app.settings.mode ? app.tab : app.settings.mode === 'tane' ? 't1' : 1; go('record', { tab: last, scroll: 0 }); break; }
       case 'tab': app.tab = stageId(v); app.scroll = 0; break;
@@ -2347,7 +2444,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     keep(); if (app.scene === 'play' && app.s.phase !== 'clear' && !app.wait) { app.panel = 'pause'; app.rev++; }
   }
 
-  // 曲: 盤の進みに合わせて先へ進める。進んだら見守り役も喜ぶ
+  // 曲: 段を選ぶ画面の曲と、遊びの曲（盤の進みに合わせて重ねる）。進んだら見守り役も喜ぶ
   function music() {
     const s = app.s; if (app.scene === 'play' && s && s.phase !== 'clear') { const p = Game.music.part(rulesOf(s).left(s), s.b0.w * s.b0.h / 2, s.tane ? Game.taneFx.allOut(app) : undefined); if (app.part != null && p > app.part) app.partAt = app.time; app.part = p; audio.setPart(p); }
     audio.music(cfg.audio.enabled ? Game.music.sceneSong(app) : null); audio.tick();
@@ -2365,7 +2462,7 @@ canvas { display: block; width: 100vw; height: 100dvh; } /* 大きさは render.
     requestAnimationFrame(frame);
   }
   // テスト用: 実時間に関係なく進める
-  Game.debug = { step(sec) { app.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) update(1 / 60); music(); app.rev++; R.draw(app); }, start, title, press, lesson };
+  Game.debug = { step(sec) { app.manual = true; for (let i = 0; i < Math.round(sec * 60); i++) update(1 / 60); music(); app.rev++; R.draw(app); }, start, title, press, lesson: (mode, n = 0) => lesson(PLAN[mode](), n) };
   boot();
 })();
 </script>
